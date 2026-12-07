@@ -243,12 +243,6 @@
 </div>
 
 <script>
-/* ================================================================
-   LEVEL 8 — Bug Shooter  (rebuilt from scratch)
-   Controls: WASD or Arrow keys to move, SPACE to shoot
-   Bugs: spawn from all 4 edges, some shoot back
-   Lives: 3  |  Win: 1000 pts
-================================================================ */
 
 const FRAGMENT  = 'Naša_Kalina';
 const WIN_SCORE = 1000;
@@ -259,7 +253,6 @@ const LS_BSCR   = 'l8_bscr';
 const canvas = document.getElementById('c');
 let ctx      = canvas.getContext('2d');
 
-/* ── Resize ── */
 let gridCache = null;
 function buildGridCache() {
   gridCache = document.createElement('canvas');
@@ -280,7 +273,6 @@ function resize() {
 resize();
 window.addEventListener('resize', () => { resize(); if (!running) draw(); });
 
-/* ── Player image ── */
 const pImg = new Image();
 pImg.src   = 'player.png';
 let pImgOk = false;
@@ -291,8 +283,8 @@ let score, lives, running, won, animId, lastTs;
 // ===== REČENICE IGRAČA =====
 const BUBBLE_INTERVAL = 10;
 const PLAYER_LINES = [
-  'Mogu da se povećavaju', 'Zemlja je očigledno ravna', 'WOW Bog', 'Đomlija šta ti je', 'ULAZE U ZIDOVE (ako ne nadjes bolje)',
-  'Nije mi jasno ovo', 'Jel kod nas nije kao demokratija', 'Tako mi se zove mama', '9', '10'
+  'Mogu da se povećavaju', 'Zemlja je očigledno ravna', 'WOW Bog', 'Đomlija šta ti je', 'ULAZE U ZIDOVE',
+  'Nije mi jasno ovo', 'Jel kod nas nije kao demokratija', 'Tako mi se zove mama'
 ];
 // =========================================
 let wave, spawnTimer, elapsed, startMs;
@@ -323,9 +315,7 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { K[e.code] = false; });
 
-/* ── Mouse aim ── */
-// Player aims and shoots toward the mouse position; defaults to
-// straight up until the mouse first moves over the canvas.
+
 const mouse = { x: null, y: null, down: false };
 canvas.addEventListener('mousemove', e => {
   const rect = canvas.getBoundingClientRect();
@@ -340,7 +330,6 @@ canvas.addEventListener('mousedown', e => {
 window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-/* ── Init ── */
 function startGame() {
   score = 0; lives = MAX_LIVES; running = false; won = false;
   wave  = 0; spawnTimer = 80; elapsed = 0; startMs = Date.now();
@@ -360,7 +349,6 @@ function startGame() {
   animId  = requestAnimationFrame(loop);
 }
 
-/* ── HUD ── */
 function updateHUD() {
   document.getElementById('hud-score').textContent = score;
   for (let i = 1; i <= MAX_LIVES; i++) {
