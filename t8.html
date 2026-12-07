@@ -2,7 +2,7 @@
 <html lang="sr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LEVEL 8</title>
   <style>
     :root {
@@ -65,7 +65,17 @@
       /* Sits above the scanline overlay so sprites (player.png etc.) render clean */
       z-index: 210;
     }
-    canvas { display: block; background: #0e0e11; }
+    canvas { display: block; background: #0e0e11; touch-action: none; }
+    html, body { touch-action: none; -webkit-tap-highlight-color: transparent; }
+
+    /* Manji ekrani (telefon): kompaktniji HUD */
+    @media (max-width: 700px) {
+      .top-bar { padding: 0.5rem 0.8rem; }
+      .hud { gap: 0.7rem; padding: 0.3rem 0.5rem; font-size: 0.5rem; letter-spacing: 0.08em; flex-wrap: wrap; }
+      .hud-item b { font-size: 0.7rem; }
+      .heart { font-size: 0.8rem; }
+      .tut-box { padding: 1.4rem 1.2rem; }
+    }
 
     /* ── overlays ── */
     .overlay {
@@ -243,6 +253,12 @@
 </div>
 
 <script>
+/* ================================================================
+   LEVEL 8 — Bug Shooter  (rebuilt from scratch)
+   Controls: WASD or Arrow keys to move, SPACE to shoot
+   Bugs: spawn from all 4 edges, some shoot back
+   Lives: 3  |  Win: 1000 pts
+================================================================ */
 
 const FRAGMENT  = 'Naša_Kalina';
 const WIN_SCORE = 1000;
@@ -253,6 +269,7 @@ const LS_BSCR   = 'l8_bscr';
 const canvas = document.getElementById('c');
 let ctx      = canvas.getContext('2d');
 
+/* ── Resize ── */
 let gridCache = null;
 function buildGridCache() {
   gridCache = document.createElement('canvas');
@@ -273,6 +290,7 @@ function resize() {
 resize();
 window.addEventListener('resize', () => { resize(); if (!running) draw(); });
 
+/* ── Player image ── */
 const pImg = new Image();
 pImg.src   = 'player.png';
 let pImgOk = false;
@@ -283,8 +301,8 @@ let score, lives, running, won, animId, lastTs;
 // ===== REČENICE IGRAČA =====
 const BUBBLE_INTERVAL = 10;
 const PLAYER_LINES = [
-  'Mogu da se povećavaju', 'Zemlja je očigledno ravna', 'WOW Bog', 'Đomlija šta ti je', 'ULAZE U ZIDOVE',
-  'Nije mi jasno ovo', 'Jel kod nas nije kao demokratija', 'Tako mi se zove mama'
+  'Mogu da se povećavaju', 'Zemlja je očigledno ravna', 'WOW Bog', 'Đomlija šta ti je', 'ULAZE U ZIDOVE (ako ne nadjes bolje)',
+  'Nije mi jasno ovo', 'Jel kod nas nije kao demokratija', 'Tako mi se zove mama', '9', '10'
 ];
 // =========================================
 let wave, spawnTimer, elapsed, startMs;
@@ -315,7 +333,9 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { K[e.code] = false; });
 
-
+/* ── Mouse aim ── */
+// Player aims and shoots toward the mouse position; defaults to
+// straight up until the mouse first moves over the canvas.
 const mouse = { x: null, y: null, down: false };
 canvas.addEventListener('mousemove', e => {
   const rect = canvas.getBoundingClientRect();
@@ -330,6 +350,65 @@ canvas.addEventListener('mousedown', e => {
 window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
+/* ── Dodir (telefon): levo = džojstik za kretanje, desno = nišani i puca ── */
+const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0, dx: 0, dy: 0 };
+let aimTouchId = null;
+const JOY_R = 55;
+function touchPos(t) {
+  const r = canvas.getBoundingClientRect();
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const p = touchPos(t);
+    if (p.x < canvas.width / 2 && joy.id === null) {
+      joy.id = t.identifier;
+      joy.ox = joy.x = p.x; joy.oy = joy.y = p.y;
+      joy.dx = joy.dy = 0;
+    } else if (aimTouchId === null) {
+      aimTouchId = t.identifier;
+      mouse.x = p.x; mouse.y = p.y; mouse.down = true;
+    }
+  }
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const p = touchPos(t);
+    if (t.identifier === joy.id) {
+      let dx = p.x - joy.ox, dy = p.y - joy.oy;
+      const len = Math.hypot(dx, dy);
+      if (len > JOY_R) { dx = dx / len * JOY_R; dy = dy / len * JOY_R; }
+      joy.x = joy.ox + dx; joy.y = joy.oy + dy;
+      joy.dx = dx / JOY_R; joy.dy = dy / JOY_R;
+    } else if (t.identifier === aimTouchId) {
+      mouse.x = p.x; mouse.y = p.y;
+    }
+  }
+}, { passive: false });
+function endTouch(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joy.id) { joy.id = null; joy.dx = joy.dy = 0; }
+    if (t.identifier === aimTouchId) { aimTouchId = null; mouse.down = false; }
+  }
+}
+canvas.addEventListener('touchend', endTouch, { passive: false });
+canvas.addEventListener('touchcancel', endTouch, { passive: false });
+
+function drawTouch() {
+  if (joy.id === null) return;
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(joy.x, joy.y, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+/* ── Init ── */
 function startGame() {
   score = 0; lives = MAX_LIVES; running = false; won = false;
   wave  = 0; spawnTimer = 80; elapsed = 0; startMs = Date.now();
@@ -349,6 +428,7 @@ function startGame() {
   animId  = requestAnimationFrame(loop);
 }
 
+/* ── HUD ── */
 function updateHUD() {
   document.getElementById('hud-score').textContent = score;
   for (let i = 1; i <= MAX_LIVES; i++) {
@@ -501,23 +581,57 @@ function drawPlayer() {
   if (bubbleT < 3) {
     const bubbleText = bubbleIdx === 0 ? 'Bube napadaju sa svih strana!' : PLAYER_LINES[(bubbleIdx - 1) % PLAYER_LINES.length];
     const alpha = Math.max(0, 1 - bubbleT / 3);
-    const bx = Math.min(player.x + PW + 8, canvas.width - 210);
-    const by = player.y - 10, bw = 200, bh = 36;
+
+    // Veličina teksta; ako je prevelik za ekran, smanji ga da stane
+    const PAD = 14, MARGIN = 8, TAIL = 10;
+    let fontPx = 18;
+    ctx.font = 'bold ' + fontPx + 'px "Courier New", monospace';
+    let tw = ctx.measureText(bubbleText).width;
+    const maxBw = canvas.width - 2 * MARGIN - TAIL;
+    if (tw + 2 * PAD > maxBw) {
+      fontPx = Math.max(10, Math.floor(fontPx * (maxBw - 2 * PAD) / tw));
+      ctx.font = 'bold ' + fontPx + 'px "Courier New", monospace';
+      tw = ctx.measureText(bubbleText).width;
+    }
+
+    // Balon se prilagođava tekstu
+    const bw = Math.ceil(tw + 2 * PAD);
+    const bh = Math.ceil(fontPx + 2 * PAD * 0.7);
+
+    // Desno od igrača; ako ne staje, prebaci levo
+    let side = 1;
+    let bx = player.x + PW + TAIL;
+    if (bx + bw > canvas.width - MARGIN) {
+      side = -1;
+      bx = player.x - TAIL - bw;
+    }
+    bx = Math.max(MARGIN, Math.min(canvas.width - bw - MARGIN, bx));
+    const by = Math.max(MARGIN, Math.min(canvas.height - bh - MARGIN, player.y - 10));
+    const tailY = Math.max(by + 8, Math.min(by + bh - 8, player.y + PH / 3));
+
+    ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = '#f5f5f5';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5);
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 7);
     else ctx.rect(bx, by, bw, bh);
     ctx.fill();
+    // Repić
     ctx.beginPath();
-    ctx.moveTo(bx, by + bh / 2 - 5);
-    ctx.lineTo(bx - 9, by + bh / 2);
-    ctx.lineTo(bx, by + bh / 2 + 5);
+    if (side === 1) {
+      ctx.moveTo(bx, tailY - 6);
+      ctx.lineTo(bx - TAIL, tailY);
+      ctx.lineTo(bx, tailY + 6);
+    } else {
+      ctx.moveTo(bx + bw, tailY - 6);
+      ctx.lineTo(bx + bw + TAIL, tailY);
+      ctx.lineTo(bx + bw, tailY + 6);
+    }
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#111';
-    ctx.font = 'bold 11px Courier New, monospace';
-    ctx.fillText(bubbleText, bx + 10, by + bh / 2 + 4);
-    ctx.globalAlpha = 1;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(bubbleText, bx + PAD, by + bh / 2 + 1);
+    ctx.restore();
   }
 }
 
@@ -604,6 +718,7 @@ function draw() {
 
   // Player
   drawPlayer();
+  drawTouch();
 }
 
 /* ── Update ── */
@@ -625,6 +740,8 @@ function update(dt) {
   if (K['ArrowRight'] || K['KeyD']) player.x += PSPD * dt;
   if (K['ArrowUp']    || K['KeyW']) player.y -= PSPD * dt;
   if (K['ArrowDown']  || K['KeyS']) player.y += PSPD * dt;
+  player.x += PSPD * dt * joy.dx;   // džojstik (telefon)
+  player.y += PSPD * dt * joy.dy;
 
   player.x = Math.max(0, Math.min(canvas.width  - PW, player.x));
   player.y = Math.max(0, Math.min(canvas.height - PH, player.y));
