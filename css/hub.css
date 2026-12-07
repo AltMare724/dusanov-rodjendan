@@ -459,9 +459,9 @@ html, body {
 ---------------------------------------------------------------- */
 .fake-ad {
   position: fixed;
-  /* Deliberately off-centre to feel like a real intrusive pop-up */
   top: 50%; left: 50%;
-  transform: translate(-38%, -52%);
+  transform: translate(-50%, -50%);   /* tačno na sredini ekrana */
+  max-height: 94vh; overflow-y: auto; /* da ne izađe iz ekrana na manjim ekranima */
   z-index: 300;
   width: clamp(280px, 44vw, 420px);
   background: #f0e8d0;    /* ugly off-white */
@@ -473,11 +473,11 @@ html, body {
 }
 
 @keyframes ad-shake {
-  0%,100%  { transform: translate(-38%, -52%) rotate(0deg); }
-  20%      { transform: translate(-38%, -52%) rotate(-1deg); }
-  40%      { transform: translate(-38%, -52%) rotate(1.5deg); }
-  60%      { transform: translate(-38%, -52%) rotate(-0.5deg); }
-  80%      { transform: translate(-38%, -52%) rotate(0.8deg); }
+  0%,100%  { transform: translate(-50%, -50%) rotate(0deg); }
+  20%      { transform: translate(-50%, -50%) rotate(-1deg); }
+  40%      { transform: translate(-50%, -50%) rotate(1.5deg); }
+  60%      { transform: translate(-50%, -50%) rotate(-0.5deg); }
+  80%      { transform: translate(-50%, -50%) rotate(0.8deg); }
 }
 
 /* The close button is tiny and tucked away */
