@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 6</title>
+  <style>
+    :root {
+      --bg:        #1c1c1e;
+      --bg-card:   #252528;
+      --border:    #3a3a40;
+      --border-hi: #58585f;
+      --text:      #e8e8e8;
+      --muted:     #888896;
+      --accent:    #a0a8c0;
+      --mono:      'Courier New', Courier, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--mono);
+    }
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--muted); }
+    .back-link {
+      font-size: 0.62rem; letter-spacing: 0.2em;
+      color: var(--muted); text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+
+    .page {
+      height: 100%; padding-top: 46px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 2rem; padding-left: 2rem; padding-right: 2rem;
+      text-align: center;
+    }
+
+    .level-title {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 400; letter-spacing: 0.5em; text-align: center;
+    }
+
+    .hint-line {
+      font-size: 0.78rem; letter-spacing: 0.08em; line-height: 1.9;
+      color: var(--muted); max-width: 420px;
+    }
+
+    /* Secret link — same colour as the background until Ctrl+A */
+    .secret-area { margin-top: 1.5rem; }
+    .secret-link {
+      color: var(--bg);
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-decoration: none;
+      pointer-events: none;
+      transition: color 200ms;
+      cursor: default;
+    }
+    .secret-link.revealed {
+      color: var(--muted);
+      pointer-events: auto;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50;
+    }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 6</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 6</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page">
+    <h1 class="level-title">—</h1>
+    <div class="secret-area">
+      <a id="secret-link" href="t6d.html" class="secret-link" tabindex="-1">oću</a>
+    </div>
+  </div>
+
+  <script>
+    const secretLink = document.getElementById('secret-link');
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        revealSecretLink();
+      }
+    });
+
+    function revealSecretLink() {
+      secretLink.classList.add('revealed');
+      secretLink.removeAttribute('tabindex');
+    }
+  </script>
+
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

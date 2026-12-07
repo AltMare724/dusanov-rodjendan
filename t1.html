@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 1</title>
+  <style>
+    :root {
+      --bg:         #1c1c1e;
+      --bg-card:    #252528;
+      --bg-input:   #1a1a1d;
+      --border:     #3a3a40;
+      --border-hi:  #58585f;
+      --text:       #e8e8e8;
+      --text-muted: #888896;
+      --c1: #cc3333;
+      --c2: #e67e22;
+      --c3: #c9a800;
+      --c4: #27ae60;
+      --c5: #2980b9;
+      --c6: #8e44ad;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden; /* nema skrolovanja */
+    }
+
+    /* Scanlines */
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+
+    /* Header */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--text-muted); }
+    .back-link {
+      font-size: 0.62rem; letter-spacing: 0.2em;
+      color: var(--text-muted); text-decoration: none; transition: color 200ms;
+    }
+    .back-link:hover { color: var(--text); }
+
+    /* Full-height layout: header + sudoku + inputs aligns on screen */
+    .page {
+      height: 100%;
+      padding-top: 46px; /* header height */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+    }
+
+    /* Title */
+    .level-title {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 400; letter-spacing: 0.5em;
+      color: var(--text); text-align: center;
+    }
+
+    /* Sudoku grid */
+    .sudoku-wrap { display: flex; justify-content: center; }
+
+    .sudoku {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      border: 2px solid var(--border-hi);
+      /* Visina se prilagodava da stane na ekran bez skrolovanja */
+      width: min(460px, 58vh, 92vw);
+      aspect-ratio: 1;
+      background: var(--border-hi);
+      gap: 1px;
+    }
+
+    .cell {
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(0.65rem, 1.8vw, 1rem);
+      background: var(--bg-card);
+      color: var(--text);
+      user-select: none;
+      position: relative;
+    }
+
+    /* Thick 3x3 box borders */
+    .cell[data-col="0"] { border-left:  2px solid var(--border-hi); }
+    .cell[data-col="3"] { border-left:  2px solid var(--border-hi); }
+    .cell[data-col="6"] { border-left:  2px solid var(--border-hi); }
+    .cell[data-row="0"] { border-top:   2px solid var(--border-hi); }
+    .cell[data-row="3"] { border-top:   2px solid var(--border-hi); }
+    .cell[data-row="6"] { border-top:   2px solid var(--border-hi); }
+
+    .cell.empty { color: transparent; }
+
+    /* Highlighted cells — 6 boja */
+    .cell.hl-1 { background: rgba(204,51,51,0.2);  outline: 2px solid var(--c1); outline-offset:-2px; color: var(--c1); font-weight: 700; }
+    .cell.hl-2 { background: rgba(230,126,34,0.2); outline: 2px solid var(--c2); outline-offset:-2px; color: var(--c2); font-weight: 700; }
+    .cell.hl-3 { background: rgba(201,168,0,0.2);  outline: 2px solid var(--c3); outline-offset:-2px; color: var(--c3); font-weight: 700; }
+    .cell.hl-4 { background: rgba(39,174,96,0.2);  outline: 2px solid var(--c4); outline-offset:-2px; color: var(--c4); font-weight: 700; }
+    .cell.hl-5 { background: rgba(41,128,185,0.2); outline: 2px solid var(--c5); outline-offset:-2px; color: var(--c5); font-weight: 700; }
+    .cell.hl-6 { background: rgba(142,68,173,0.2); outline: 2px solid var(--c6); outline-offset:-2px; color: var(--c6); font-weight: 700; }
+
+    /* Redni broj u uglu označene ćelije */
+    .badge {
+      position: absolute; top: 2px; right: 3px;
+      font-size: 0.35rem; line-height: 1; opacity: 0.75;
+    }
+
+    /* Answer inputs */
+    .answer-section {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 0.7rem;
+      width: min(460px, 92vw);
+    }
+
+    .color-inputs { display: flex; gap: 0.4rem; width: 100%; justify-content: center; }
+
+    .color-input-wrap {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 0.3rem;
+      flex: 1; max-width: 62px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .color-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      color: var(--text);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.3rem; text-align: center;
+      padding: 0.4rem 0; outline: none;
+      -moz-appearance: textfield;
+      transition: border-bottom-color 150ms, box-shadow 150ms;
+    }
+    .color-input::-webkit-outer-spin-button,
+    .color-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .inp-1 { border-bottom-color: var(--c1); }
+    .inp-2 { border-bottom-color: var(--c2); }
+    .inp-3 { border-bottom-color: var(--c3); }
+    .inp-4 { border-bottom-color: var(--c4); }
+    .inp-5 { border-bottom-color: var(--c5); }
+    .inp-6 { border-bottom-color: var(--c6); }
+
+    .inp-1:focus { box-shadow: 0 3px 0 0 var(--c1); outline: none; }
+    .inp-2:focus { box-shadow: 0 3px 0 0 var(--c2); outline: none; }
+    .inp-3:focus { box-shadow: 0 3px 0 0 var(--c3); outline: none; }
+    .inp-4:focus { box-shadow: 0 3px 0 0 var(--c4); outline: none; }
+    .inp-5:focus { box-shadow: 0 3px 0 0 var(--c5); outline: none; }
+    .inp-6:focus { box-shadow: 0 3px 0 0 var(--c6); outline: none; }
+
+    .submit-btn {
+      background: transparent;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem; letter-spacing: 0.35em;
+      padding: 0.55rem 2.4rem; cursor: pointer;
+      transition: border-color 200ms, box-shadow 200ms;
+    }
+    .submit-btn:hover { border-color: var(--text); box-shadow: 0 0 10px rgba(220,220,240,0.1); }
+    .submit-btn:active { transform: scale(0.97); }
+
+    .feedback {
+      font-size: 0.65rem; letter-spacing: 0.15em;
+      color: #cc3333; min-height: 1rem; text-align: center;
+      opacity: 0; transition: opacity 250ms;
+    }
+    .feedback.visible { opacity: 1; }
+
+    /* Success — overlay preko celog ekrana */
+    .success-block {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: var(--bg);
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1.2rem; text-align: center;
+      padding: 2rem;
+      animation: fade-in 500ms ease;
+    }
+    @keyframes fade-in {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+
+    .success-tag   { font-size: 0.6rem; letter-spacing: 0.3em; color: #27ae60; }
+    .success-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--text-muted); }
+
+    .fragment-display {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: 0.5em; color: #27ae60;
+      animation: glow 2.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%,100% { opacity: 0.82; }
+      50%      { opacity: 1; }
+    }
+
+    .success-note {
+      font-size: 0.68rem; line-height: 2;
+      color: var(--text-muted); letter-spacing: 0.04em;
+      max-width: 400px;
+    }
+
+    .hub-btn {
+      display: inline-block; background: transparent;
+      border: 1px solid var(--border-hi); color: var(--text-muted);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.7rem; letter-spacing: 0.25em;
+      padding: 0.6rem 1.6rem; text-decoration: none;
+      transition: color 200ms, border-color 200ms;
+    }
+    .hub-btn:hover { color: var(--text); border-color: var(--text); }
+
+    /* Corners */
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--text-muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50;
+    }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 1</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 1</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page">
+
+    <h1 class="level-title">—</h1>
+
+    <div class="sudoku-wrap">
+      <div class="sudoku" id="sudoku-grid"></div>
+    </div>
+
+    <div class="answer-section" id="answer-section">
+      <div class="color-inputs" id="color-inputs">
+      </div>
+      <button class="submit-btn" onclick="checkAnswer()">POTVRDI</button>
+      <p class="feedback" id="feedback"></p>
+    </div>
+
+  </div>
+
+  <div class="success-block" id="success-block">
+    <p class="success-tag">// LEVEL 1 REŠEN</p>
+    <p class="success-label">Tvoj prvi fragment:</p>
+    <div class="fragment-display" id="fragment-display"></div>
+    <a href="hub.html" class="hub-btn">// Nazad u Hub</a>
+  </div>
+
+  <script>
+    /* ================================================================
+       SUDOKU — Wikipedia/LeetCode klasičan, verifikovan puzzle
+       Rešenje:
+         [5,3,4, 6,7,8, 9,1,2]
+         [6,7,2, 1,9,5, 3,4,8]
+         [1,9,8, 3,4,2, 5,6,7]
+         [8,5,9, 7,6,1, 4,2,3]
+         [4,2,6, 8,5,3, 7,9,1]
+         [7,1,3, 9,2,4, 8,5,6]
+         [9,6,1, 5,3,7, 2,8,4]
+         [2,8,7, 4,1,9, 6,3,5]
+         [3,4,5, 2,8,6, 1,7,9]
+    ================================================================ */
+    const PUZZLE = [
+      [5,3,0, 0,7,0, 0,0,0],
+      [6,0,0, 1,9,5, 0,0,0],
+      [0,9,8, 0,0,0, 0,6,0],
+      [8,0,0, 0,6,0, 0,0,3],
+      [4,0,0, 8,0,3, 0,0,1],
+      [7,0,0, 0,2,0, 0,0,6],
+      [0,6,0, 0,0,0, 2,8,0],
+      [0,0,0, 4,1,9, 0,0,5],
+      [0,0,0, 0,8,0, 0,7,9],
+    ];
+
+    /*
+      6 označenih ćelija — sve PRAZNE u puzzle-u:
+      Svaka ćelija ima svoju boju (css klasa) i redni broj (badge u uglu).
+      Redosled unosa u input polja određuje boja, NE pozicija na tabeli.
+
+      Interne vrednosti (ne menjati):
+      slot 1 (hl-1, crvena)      → red 0, kol 2 → vrednost 4
+      slot 2 (hl-2, narandžasta) → red 2, kol 3 → vrednost 3
+      slot 3 (hl-3, žuta)        → red 1, kol 6 → vrednost 3
+      slot 4 (hl-4, zelena)      → red 4, kol 1 → vrednost 2
+      slot 5 (hl-5, plava)       → red 3, kol 5 → vrednost 1
+      slot 6 (hl-6, ljubičasta)  → red 6, kol 8 → vrednost 4
+
+      Tačan kod po redosledu slotova 1→6: 433214
+    */
+    const HIGHLIGHTED = {
+      '0,2': { slot: 1, cls: 'hl-1' },
+      '2,3': { slot: 2, cls: 'hl-2' },
+      '1,6': { slot: 3, cls: 'hl-3' },
+      '4,1': { slot: 4, cls: 'hl-4' },
+      '3,5': { slot: 5, cls: 'hl-5' },
+      '6,8': { slot: 6, cls: 'hl-6' },
+    };
+
+    /*
+      Boje i njihove CSS varijable — RANDOM redosled prikazivanja u inputima.
+      Igrač vidi badge broj na ćeliji i poveže sa inputom po boji.
+      Slot = redni broj koji određuje poziciju cifre u finalnom kodu.
+    */
+    const SLOT_COLORS = [
+      { slot: 1, label: 'inp-1', color: '#cc3333' },
+      { slot: 2, label: 'inp-2', color: '#e67e22' },
+      { slot: 3, label: 'inp-3', color: '#c9a800' },
+      { slot: 4, label: 'inp-4', color: '#27ae60' },
+      { slot: 5, label: 'inp-5', color: '#2980b9' },
+      { slot: 6, label: 'inp-6', color: '#8e44ad' },
+    ];
+
+    const CORRECT_CODE = '433214';
+    const FRAGMENT     = 'Jusuf'; 
+
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    const displayOrder = shuffle(SLOT_COLORS);
+
+    /* ── Render sudoku grid ── */
+    const gridEl = document.getElementById('sudoku-grid');
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+
+        const key = `${r},${c}`;
+        const val = PUZZLE[r][c];
+        const hl  = HIGHLIGHTED[key];
+
+        if (hl) {
+          cell.classList.add(hl.cls);
+          // Badge pokazuje slot broj (redosled unosa)
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = hl.slot;
+          cell.appendChild(badge);
+        } else if (val > 0) {
+          cell.textContent = val;
+        } else {
+          cell.classList.add('empty');
+        }
+
+        gridEl.appendChild(cell);
+      }
+    }
+
+    /* ── Render input polja (random redosled boja) ── */
+    const inputsContainer = document.getElementById('color-inputs');
+    displayOrder.forEach(sc => {
+      const wrap = document.createElement('div');
+      wrap.className = 'color-input-wrap';
+      wrap.innerHTML = `
+        <div class="dot" style="background:${sc.color}"></div>
+        <input type="number" min="1" max="9"
+               class="color-input ${sc.label}"
+               data-slot="${sc.slot}"
+               id="inp${sc.slot}" />
+      `;
+      inputsContainer.appendChild(wrap);
+    });
+
+    /* ── Input navigacija ── */
+    // Inputi su DOM-om u random redosledu, ali Tab ide po DOM-u
+    const allInputs = Array.from(document.querySelectorAll('.color-input'));
+
+    allInputs.forEach((inp, idx) => {
+      inp.addEventListener('input', function () {
+        let v = this.value.replace(/[^1-9]/g, '');
+        if (v.length > 1) v = v[v.length - 1];
+        this.value = v;
+        if (v && idx < allInputs.length - 1) allInputs[idx + 1].focus();
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Backspace' && !this.value && idx > 0) allInputs[idx - 1].focus();
+        if (e.key === 'Enter') checkAnswer();
+      });
+    });
+
+    /* ── Check answer ── */
+    function checkAnswer() {
+      // Skupi cifre po slot redosledu (1→6), ne po DOM redosledu
+      const bySlot = {};
+      allInputs.forEach(inp => {
+        bySlot[inp.dataset.slot] = inp.value.trim();
+      });
+      const code = [1,2,3,4,5,6].map(s => bySlot[s] || '').join('');
+
+      if (code.length < 6) {
+        showFeedback('Upiši sve cifre.');
+        return;
+      }
+      if (code === CORRECT_CODE) {
+        localStorage.setItem('level_1_cleared', 'true');
+        showSuccess(true);
+      } else {
+        showFeedback('Pogrešan kod — proveri označena polja.');
+        allInputs.forEach(inp => {
+          inp.animate([
+            {transform:'translateX(0)'},{transform:'translateX(-5px)'},
+            {transform:'translateX(5px)'},{transform:'translateX(0)'},
+          ], {duration:280, easing:'ease'});
+        });
+      }
+    }
+
+    function showSuccess(animate) {
+      const sb = document.getElementById('success-block');
+      document.getElementById('fragment-display').textContent = FRAGMENT;
+      if (!animate) sb.style.animation = 'none';
+      sb.style.display = 'flex';
+    }
+
+    function showFeedback(msg) {
+      const el = document.getElementById('feedback');
+      el.textContent = msg;
+      el.classList.add('visible');
+      setTimeout(() => el.classList.remove('visible'), 2500);
+    }
+
+    if (localStorage.getItem('level_1_cleared') === 'true') showSuccess(false);
+  </script>
+
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

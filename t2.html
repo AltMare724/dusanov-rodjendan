@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 2</title>
+  <style>
+    :root {
+      --bg:         #1c1c1e;
+      --bg-card:    #252528;
+      --bg-input:   #1a1a1d;
+      --border:     #3a3a40;
+      --border-hi:  #58585f;
+      --text:       #e8e8e8;
+      --text-muted: #888896;
+      --accent:     #a0a8c0;
+      --font-mono:  'Courier New', Courier, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow: hidden;
+    }
+
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--text-muted); }
+    .back-link {
+      font-size: 0.62rem; letter-spacing: 0.2em;
+      color: var(--text-muted); text-decoration: none; transition: color 200ms;
+    }
+    .back-link:hover { color: var(--text); }
+
+    .page {
+      height: 100%;
+      padding-top: 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.4rem;
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+
+    .level-title {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 400; letter-spacing: 0.5em;
+      color: var(--text); text-align: center;
+    }
+
+    /* ── Lista jedinjenja — samo formule, velika slova ── */
+    .compound-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .compound-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .compound-row:last-child { border-bottom: none; }
+
+    /* Broj redosled */
+    .row-num {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      min-width: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    /* Formula — jedino što igrač vidi */
+    .formula {
+      font-size: clamp(0.9rem, 2.2vw, 1.15rem);
+      letter-spacing: 0.06em;
+      color: var(--text);
+    }
+
+    /* Subskript cifre u formulama */
+    sub {
+      font-size: 0.65em;
+      vertical-align: sub;
+    }
+
+    /* ── Answer ── */
+    .answer-section {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 0.7rem;
+      width: 100%; max-width: 380px;
+    }
+
+    .input-row {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%;
+    }
+
+    .prompt { font-size: 0.9rem; color: var(--text-muted); white-space: nowrap; }
+
+    .answer-input {
+      flex: 1; background: var(--bg-input);
+      border: none; border-bottom: 1px solid var(--border-hi);
+      color: var(--text); font-family: var(--font-mono);
+      font-size: 0.9rem; letter-spacing: 0.1em;
+      padding: 0.4rem 0; outline: none; caret-color: var(--accent);
+      transition: border-color 200ms;
+    }
+    .answer-input::placeholder { color: #3a3a44; }
+    .answer-input:focus { border-bottom-color: var(--accent); }
+
+    .submit-btn {
+      background: transparent; border: 1px solid var(--border-hi);
+      color: var(--text); font-family: var(--font-mono);
+      font-size: 0.72rem; letter-spacing: 0.35em;
+      padding: 0.55rem 2.4rem; cursor: pointer;
+      transition: border-color 200ms;
+    }
+    .submit-btn:hover { border-color: var(--text); }
+    .submit-btn:active { transform: scale(0.97); }
+
+    .feedback {
+      font-size: 0.65rem; letter-spacing: 0.15em;
+      color: #cc3333; min-height: 1rem; text-align: center;
+      opacity: 0; transition: opacity 250ms;
+    }
+    .feedback.visible { opacity: 1; }
+
+    /* ── Success overlay ── */
+    .success-block {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: var(--bg);
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1.2rem; text-align: center; padding: 2rem;
+      animation: fade-in 500ms ease;
+    }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+    .success-tag   { font-size: 0.6rem; letter-spacing: 0.3em; color: #27ae60; }
+    .success-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--text-muted); }
+
+    .fragment-display {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: 0.5em; color: #27ae60;
+      animation: glow 2.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%,100% { opacity: 0.82; }
+      50%      { opacity: 1; }
+    }
+
+    .success-note {
+      font-size: 0.68rem; line-height: 2;
+      color: var(--text-muted); max-width: 400px;
+    }
+
+    .hub-btn {
+      display: inline-block; background: transparent;
+      border: 1px solid var(--border-hi); color: var(--text-muted);
+      font-family: var(--font-mono); font-size: 0.7rem;
+      letter-spacing: 0.25em; padding: 0.6rem 1.6rem;
+      text-decoration: none; transition: color 200ms, border-color 200ms;
+    }
+    .hub-btn:hover { color: var(--text); border-color: var(--text); }
+
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--text-muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50;
+    }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 2</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 2</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page">
+
+    <h1 class="level-title">—</h1>
+
+    <div class="compound-list">
+      <div class="compound-row">
+        <span class="row-num">1.</span>
+        <span class="formula">C<sub>8</sub>H<sub>11</sub>NO<sub>2</sub></span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">2.</span>
+        <span class="formula">C<sub>13</sub>H<sub>18</sub>O<sub>2</sub></span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">3.</span>
+        <span class="formula">C<sub>6</sub>H<sub>8</sub>O<sub>6</sub></span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">4.</span>
+        <span class="formula">C<sub>2</sub>H<sub>5</sub>OH</span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">5.</span>
+        <span class="formula">C<sub>20</sub>H<sub>30</sub>O</span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">6.</span>
+        <span class="formula">C<sub>10</sub>H<sub>12</sub>N<sub>2</sub>O</span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">7.</span>
+        <span class="formula">C<sub>257</sub>H<sub>383</sub>N<sub>65</sub>O<sub>77</sub>S<sub>6</sub></span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">8.</span>
+        <span class="formula">C<sub>19</sub>H<sub>28</sub>O<sub>2</sub></span>
+      </div>
+      <div class="compound-row">
+        <span class="row-num">9.</span>
+        <span class="formula">C<sub>3</sub>H<sub>8</sub>O</span>
+      </div>
+    </div>
+
+    <div class="answer-section" id="answer-section">
+      <div class="input-row">
+        <span class="prompt">&gt;&nbsp;</span>
+        <input
+          type="text"
+          class="answer-input"
+          id="answer"
+          placeholder="____"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="20"
+        />
+      </div>
+      <button class="submit-btn" onclick="checkAnswer()">POTVRDI</button>
+      <p class="feedback" id="feedback"></p>
+    </div>
+
+  </div>
+
+  <div class="success-block" id="success-block">
+    <p class="success-tag">// LEVEL 2 REŠEN</p>
+    <p class="success-label">Tvoj drugi fragment:</p>
+    <div class="fragment-display" id="fragment-display"></div>
+    <a href="hub.html" class="hub-btn">// Nazad u Hub</a>
+  </div>
+
+  <script>
+    // Prihvata diversiti i diversity
+    const CORRECT  = ['diversiti', 'diversity'];
+    const FRAGMENT = 'CATalog'; // << zameni pravom rečju
+
+    const answerInput = document.getElementById('answer');
+    answerInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkAnswer();
+    });
+
+    function checkAnswer() {
+      const val = answerInput.value.trim().toLowerCase();
+      if (!val) return;
+      if (CORRECT.includes(val)) {
+        localStorage.setItem('level_2_cleared', 'true');
+        showSuccess(true);
+      } else {
+        showFeedback('Pogrešno.');
+        answerInput.select();
+      }
+    }
+
+    function showSuccess(animate) {
+      const sb = document.getElementById('success-block');
+      document.getElementById('fragment-display').textContent = FRAGMENT;
+      if (!animate) sb.style.animation = 'none';
+      sb.style.display = 'flex';
+    }
+
+    function showFeedback(msg) {
+      const el = document.getElementById('feedback');
+      el.textContent = msg;
+      el.classList.add('visible');
+      setTimeout(() => el.classList.remove('visible'), 2500);
+    }
+
+    if (localStorage.getItem('level_2_cleared') === 'true') showSuccess(false);
+  </script>
+
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+/* ================================================================
+   index.css  —  Login Page
+================================================================ */
+
+:root {
+  --bg:           #0a0a0a;
+  --border:       #3a3a3a;
+  --accent:       #cc0000;
+  --accent-dim:   #880000;
+  --accent-glow:  rgba(204, 0, 0, 0.4);
+  --text:         #f0f0f0;
+  --text-muted:   #888888;
+  --font-mono:    'Courier New', Courier, monospace;
+  --transition:   200ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;      /* nema skrolovanja */
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  cursor: crosshair;
+}
+
+/* ── Overlays ── */
+.scanlines {
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    to bottom, transparent 0px, transparent 3px,
+    rgba(0,0,0,0.15) 3px, rgba(0,0,0,0.15) 4px
+  );
+  pointer-events: none; z-index: 100;
+  animation: flicker 8s infinite;
+}
+@keyframes flicker {
+  0%,95%,97%,99%,100% { opacity:1; }
+  96%,98%              { opacity:0.85; }
+}
+
+.noise {
+  position: fixed; inset: -20%; width: 140%; height: 140%; opacity: 0.04;
+  pointer-events: none; z-index: 99;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 300px 300px;
+  animation: grain 0.5s steps(1) infinite;
+  will-change: transform;
+}
+@keyframes grain {
+  0%   { transform: translate(0,0); }    25%  { transform: translate(-5%,-5%); }
+  50%  { transform: translate(-10%,5%); } 75%  { transform: translate(5%,-10%); }
+  100% { transform: translate(-5%,10%); }
+}
+
+/* ── Corners ── */
+.corner {
+  position: fixed; font-size: 0.6rem; color: var(--text-muted);
+  letter-spacing: 0.1em; opacity: 0.6; z-index: 50;
+}
+.corner span    { display: block; }
+.corner--tl { top: 1.2rem;    left: 1.5rem; }
+.corner--tr { top: 1.2rem;    right: 1.5rem; text-align: right; }
+.corner--bl { bottom: 1.2rem; left: 1.5rem; }
+.corner--br { bottom: 1.2rem; right: 1.5rem; text-align: right; }
+
+/* ── Login section ── */
+.login-section {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-wrapper {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.6rem;
+  padding: 2rem;
+}
+
+/* ── Title ── */
+.title {
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 400; letter-spacing: 0.4em;
+  color: var(--text); position: relative; user-select: none;
+  animation: glitch-main 6s infinite;
+}
+.title::before, .title::after {
+  content: attr(data-text);
+  position: absolute; top: 0; left: 0; width: 100%; overflow: hidden;
+}
+.title::before {
+  color: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 40%, 0 40%);
+  animation: glitch-top 6s infinite; opacity: 0;
+}
+.title::after {
+  color: #00cccc;
+  clip-path: polygon(0 60%, 100% 60%, 100% 100%, 0 100%);
+  animation: glitch-bottom 6s infinite; opacity: 0;
+}
+@keyframes glitch-main {
+  0%,90%,100%  { transform: none; }
+  91%          { transform: translate(-2px,0) skewX(-1deg); }
+  92%          { transform: translate(2px,0) skewX(1deg); }
+  93%          { transform: none; }
+}
+@keyframes glitch-top {
+  0%,88%,94%,100% { opacity:0; transform:none; }
+  89%              { opacity:0.7; transform:translate(-3px,-2px); }
+  90%,93%          { opacity:0; }
+  91%              { opacity:0.7; transform:translate(3px,2px); }
+}
+@keyframes glitch-bottom {
+  0%,88%,94%,100% { opacity:0; transform:none; }
+  90%              { opacity:0.6; transform:translate(4px,0); }
+  91%              { opacity:0; }
+  92%              { opacity:0.6; transform:translate(-4px,1px); }
+}
+
+/* ── Subtitle ── */
+.subtitle {
+  font-size: 0.75rem; color: var(--text-muted);
+  letter-spacing: 0.3em; margin-bottom: 2.5rem;
+}
+
+/* ── Login box ── */
+.login-box {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 1.4rem;
+  width: 100%; max-width: 360px;
+}
+
+.input-group { position: relative; width: 100%; }
+
+.pw-input {
+  width: 100%; background: transparent;
+  border: none; border-bottom: 1px solid var(--border);
+  color: var(--text); font-family: var(--font-mono);
+  font-size: 1.2rem; letter-spacing: 0.4em;
+  text-align: center; padding: 0.6rem 0;
+  outline: none; caret-color: var(--accent);
+  transition: border-color var(--transition);
+}
+.pw-input::placeholder { color: var(--text-muted); letter-spacing: 0.6em; }
+.pw-input:focus { border-bottom-color: var(--accent); }
+
+.input-underline {
+  position: absolute; bottom: 0; left: 50%;
+  width: 0; height: 1px;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);
+  transition: width 300ms ease, left 300ms ease;
+}
+.pw-input:focus ~ .input-underline { width: 100%; left: 0; }
+
+/* ── Submit button ── */
+.submit-btn {
+  position: relative; background: transparent;
+  border: 1px solid var(--accent-dim); color: var(--text);
+  font-family: var(--font-mono); font-size: 0.8rem;
+  letter-spacing: 0.35em; padding: 0.7rem 2.8rem;
+  cursor: pointer; overflow: hidden;
+  transition: border-color var(--transition), color var(--transition);
+}
+.submit-btn:hover {
+  border-color: var(--accent); color: #fff;
+  box-shadow: 0 0 14px var(--accent-glow);
+}
+.btn-glitch {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  color: var(--accent); opacity: 0; pointer-events: none;
+}
+.submit-btn:hover .btn-glitch { animation: btn-glitch-anim 0.3s steps(2) infinite; }
+.submit-btn:hover .btn-text   { animation: btn-text-anim  0.3s steps(2) infinite; }
+@keyframes btn-glitch-anim {
+  0%   { opacity:0.4; transform:translate(calc(-50% + 2px),-50%); }
+  50%  { opacity:0; }
+  100% { opacity:0.4; transform:translate(calc(-50% - 2px),-50%); }
+}
+@keyframes btn-text-anim {
+  0%   { transform:translate(-1px,0); } 50% { transform:translate(1px,0); } 100% { transform:none; }
+}
+.submit-btn:active { transform: scale(0.97); }
+
+/* ── Feedback ── */
+.feedback {
+  font-size: 0.72rem; letter-spacing: 0.2em; color: var(--accent);
+  min-height: 1rem; text-align: center;
+  opacity: 0; transition: opacity 300ms;
+}
+.feedback.visible { opacity: 1; }
+
+/* ── Hub shortcut (repeat visits) ── */
+.hub-shortcut { margin-top: 1.8rem; text-align: center; }
+.hub-shortcut-link {
+  /* isto kao .back-link na hubu */
+  font-size: 0.6rem; letter-spacing: 0.2em;
+  color: var(--text-muted); text-decoration: none;
+  transition: color var(--transition);
+  border-bottom: 1px solid transparent;
+  padding-bottom: 1px;
+}
+.hub-shortcut-link:hover {
+  color: var(--text);
+  border-bottom-color: #505050;
+}
+
+/* ── Secret link area ── */
+.secret-area {
+  margin-top: 3rem;
+  text-align: center;
+}
+
+/* 
+  Tajna veza: boja = pozadina = nevidljiva.
+  Ctrl+A je selektuje i browser je prikaže highlight bojom.
+  JS dodaje .revealed da postane stalno vidljiva i klikabilna.
+*/
+.secret-link {
+  color: var(--bg);            /* isto kao pozadina — nevidljivo */
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  pointer-events: none;
+  transition: color 200ms;
+  cursor: default;
+}
+
+.secret-link.revealed {
+  color: var(--text-muted);
+  pointer-events: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

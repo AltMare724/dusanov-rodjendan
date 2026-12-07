@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 4</title>
+  <style>
+    :root {
+      --bg:        #1c1c1e;
+      --bg-card:   #252528;
+      --bg-term:   #121214;
+      --border:    #3a3a40;
+      --border-hi: #58585f;
+      --text:      #e8e8e8;
+      --muted:     #888896;
+      --accent:    #a0a8c0;
+      --green:     #27ae60;
+      --red:       #cc3333;
+      --mono:      'Courier New', Courier, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--mono);
+    }
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--muted); }
+    .back-link { font-size: 0.62rem; letter-spacing: 0.2em; color: var(--muted); text-decoration: none; }
+    .back-link:hover { color: var(--text); }
+
+    .page {
+      height: 100%; padding: 62px 1.2rem 1.2rem;
+      display: flex; justify-content: center;
+    }
+
+    /* ── Terminal ── */
+    .terminal {
+      width: min(820px, 100%); height: 100%;
+      background: var(--bg-term);
+      border: 1px solid var(--border-hi);
+      display: flex; flex-direction: column;
+      position: relative; z-index: 110;
+    }
+    .term-bar {
+      padding: 0.45rem 0.9rem;
+      font-size: 0.6rem; letter-spacing: 0.25em; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .term-out {
+      flex: 1; overflow-y: auto; padding: 0.8rem 1rem 0.4rem;
+      font-size: 0.8rem; line-height: 1.55;
+    }
+    .term-out::-webkit-scrollbar { width: 8px; }
+    .term-out::-webkit-scrollbar-thumb { background: var(--border); }
+    .ln { white-space: pre-wrap; word-break: break-word; min-height: 1.55em; }
+    .ln.err  { color: var(--red); }
+    .ln.ok   { color: var(--green); }
+    .ln.dim  { color: var(--muted); }
+    .ln .pr  { color: var(--green); }
+    .ln .pa  { color: var(--accent); }
+
+    .term-in {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 1rem 0.8rem;
+      font-size: 0.8rem;
+    }
+    .term-prompt { white-space: nowrap; }
+    .term-prompt .pr { color: var(--green); }
+    .term-prompt .pa { color: var(--accent); }
+    #cmd {
+      flex: 1; min-width: 0;
+      background: transparent; border: none; outline: none;
+      color: var(--text); font-family: var(--mono); font-size: 0.8rem;
+      caret-color: var(--green);
+    }
+
+    /* ── Success overlay ── */
+    .success-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: var(--bg);
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.2rem; text-align: center; padding: 2rem;
+      animation: fade-in 500ms ease;
+    }
+    @keyframes fade-in { from{opacity:0;} to{opacity:1;} }
+    .success-tag   { font-size: 0.6rem; letter-spacing: 0.3em; color: var(--green); }
+    .success-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--muted); }
+    .fragment {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: 0.5em; color: var(--green);
+      animation: glow 2.5s ease-in-out infinite;
+    }
+    @keyframes glow { 0%,100% { opacity: 0.82; } 50% { opacity: 1; } }
+    .success-note { font-size: 0.68rem; line-height: 2; color: var(--muted); max-width: 400px; }
+    .hub-btn {
+      display: inline-block; background: transparent;
+      border: 1px solid var(--border-hi); color: var(--muted);
+      font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.25em;
+      padding: 0.6rem 1.6rem; text-decoration: none;
+      transition: color 200ms, border-color 200ms;
+    }
+    .hub-btn:hover { color: var(--text); border-color: var(--text); }
+
+    .corner { position: fixed; font-size: 0.55rem; color: var(--muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50; }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 4</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 4</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page">
+    <div class="terminal" id="terminal">
+      <div class="term-bar" id="term-bar"></div>
+      <div class="term-out" id="out"></div>
+      <div class="term-in">
+        <span class="term-prompt" id="prompt"></span>
+        <input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      </div>
+    </div>
+  </div>
+
+  <div class="success-overlay" id="success-overlay">
+    <p class="success-tag">// LEVEL 4 REŠEN</p>
+    <p class="success-label">Tvoj četvrti fragment:</p>
+    <div class="fragment" id="fragment-display"></div>
+    <a href="hub.html" class="hub-btn">// Nazad u Hub</a>
+  </div>
+
+<script>
+
+const CONFIG = {
+  LOGIN_USER : 'admin',
+  PASSWORD   : 'apostol',        // << ZAMENI
+  SPLIT      : 4,               // prvih 4 slova = {{P1}}, ostalo = {{P2}}
+  FRAGMENT   : 'Lapurlidon',          // << ZAMENI
+  USER       : 'guest',
+  HOST       : 'srv',
+  HOME       : '/home/guest',
+  TITLE      : '// TERMINAL',
+  BANNER     : [],
+  HINTS      : [                // 'hint' komanda otkriva po jedan
+    "Neki fajlovi su skriveni. Prikaži ih sa: ls -a",
+    "Jedan od fajlova je spisak zadataka. Pročitaj ga: cat todo.txt",
+    "Skriveni fajl pamti šta je neko ranije kucao: cat .bash_history",
+    "Neko je gledao u /srv. Pogledaj šta je u njemu i dublje: ls /srv/backup",
+    "Fajl key.enc je šifrovan. Otkrij ga sa: decode /srv/backup/key.enc",
+    "Poruka kaže da lozinka ima dva dela i gde se nalaze. Prvi deo je u server.log, a traži se linija sa ERR_AUTH.",
+    "Ne moraš da čitaš ceo log, prikaži samo tu liniju: grep ERR_AUTH /var/log/server.log",
+    "Drugi deo je u fajlu notes.txt u backup folderu: cat /srv/backup/notes.txt",
+    "Lozinka = prvi deo + drugi deo, spojeno bez razmaka.",
+    "Na kraju: login admin <lozinka>",
+  ],
+  LOG_LINES  : 40,              // dužina server.log
+};
+
+const FILES = {
+  home: {
+    guest: {
+      'readme.txt':
+`CILJ
+Pronađi lozinku za nalog "admin" i prijavi se:
+
+    login admin <lozinka>
+
+Napravio sam ovo da bude lako za rešavanje 
+ali idalje možeš da iskusiš superiorniji 
+operativni sistem(linux).
+
+KOMANDE
+Spisak svih komandi:                    help
+Tab dopunjava ime fajla dok kucaš.
+Strelica gore vraća staru komandu.
+Ako zapneš, kucaj:                      hint   `,
+
+      '.bash_history':
+`pwd
+ls -a
+cat /home/guest/todo.txt
+ls /srv
+ls /srv/backup
+cat /srv/backup/key.enc
+ls /var/log
+whoami
+clear`,
+
+      'todo.txt':
+`- ažuriraj sistem
+- proveri backup u /srv/backup
+- promeni lozinku za nalog admin (privremena je još aktivna!)`,
+    },
+  },
+  srv: {
+    backup: {
+      'key.enc': {
+        enc: 'base64',
+        text:
+`PREDAJA DUŽNOSTI - nalog admin
+Privremena lozinka je podeljena na dva dela (sigurnosna politika).
+Deo 1: /var/log/server.log, linija sa oznakom ERR_AUTH (debug ispis neuspele prijave).
+Deo 2: /srv/backup/notes.txt, linija temp_pass_part2.
+Lozinka = deo 1 + deo 2, spojeno bez razmaka.
+Posle prijave odmah promeni lozinku.`,
+      },
+      'notes.txt':
+`backup: završen
+retencija: 30 dana
+temp_pass_part2={{P2}}
+status: ok`,
+    },
+  },
+  var: {
+    log: {
+      'server.log': '@@LOG@@',   // generiše se automatski
+    },
+  },
+  tmp: {},
+};
+
+/* Jedina "čudna" linija u server.log (ubacuje se na slučajno-fiksno mesto) */
+const LOG_ODD_LINE = '[ERR_AUTH] auth failed for user=admin, debug: temp_pass_part1={{P1}}';
+const LOG_ODD_INDEX = 27;
+
+/* ================================================================
+   ISPOD OVOGA NE MORAŠ NIŠTA DA MENJAŠ
+================================================================ */
+const P1 = CONFIG.PASSWORD.slice(0, CONFIG.SPLIT);
+const P2 = CONFIG.PASSWORD.slice(CONFIG.SPLIT);
+const fill = s => s.replace(/\{\{P1\}\}/g, P1).replace(/\{\{P2\}\}/g, P2);
+
+/* Deterministički generisan log */
+function makeLog() {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const acts = ['GET /index', 'GET /api/status', 'POST /api/sync', 'GET /static/app.js',
+                'GET /api/users', 'PING upstream', 'CRON backup.run', 'GET /favicon.ico'];
+  const out = [];
+  for (let i = 0; i < CONFIG.LOG_LINES; i++) {
+    const h = String(8 + Math.floor(i / 10)).padStart(2, '0');
+    const m = String(Math.floor(rnd() * 60)).padStart(2, '0');
+    const s = String(Math.floor(rnd() * 60)).padStart(2, '0');
+    const a = acts[Math.floor(rnd() * acts.length)];
+    const ms = 5 + Math.floor(rnd() * 90);
+    const lvl = rnd() < 0.07 ? 'WARN' : 'INFO';
+    out.push(`[2024-03-12 ${h}:${m}:${s}] ${lvl} ${a} ${lvl === 'WARN' ? 'slow response ' : 'ok '}${ms}ms`);
+  }
+  out.splice(Math.min(LOG_ODD_INDEX, out.length), 0,
+    `[2024-03-12 10:41:07] ${fill(LOG_ODD_LINE)}`);
+  return out.join('\n');
+}
+
+/* ── Fajl-sistem helperi ── */
+const isEnc  = n => n && typeof n === 'object' && typeof n.text === 'string' && n.enc;
+const isFile = n => typeof n === 'string' || isEnc(n);
+const isDir  = n => n && typeof n === 'object' && !isEnc(n);
+
+const b64enc = t => btoa(unescape(encodeURIComponent(t)));
+const b64dec = t => decodeURIComponent(escape(atob(t)));
+const rot13  = t => t.replace(/[a-z]/gi, c => {
+  const b = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode((c.charCodeAt(0) - b + 13) % 26 + b);
+});
+
+function rawText(node) {          // šta `cat` prikazuje
+  if (isEnc(node)) {
+    const t = fill(node.text);
+    return node.enc === 'rot13' ? rot13(t) : b64enc(t);
+  }
+  return node === '@@LOG@@' ? makeLog() : fill(node);
+}
+
+let cwd = CONFIG.HOME.split('/').filter(Boolean);
+
+function normalize(path) {
+  let parts;
+  if (path.startsWith('~')) path = CONFIG.HOME + path.slice(1);
+  parts = path.startsWith('/') ? [] : cwd.slice();
+  for (const seg of path.split('/')) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') parts.pop(); else parts.push(seg);
+  }
+  return parts;
+}
+function nodeAt(parts) {
+  let n = FILES;
+  for (const p of parts) {
+    if (!isDir(n) || !Object.prototype.hasOwnProperty.call(n, p)) return undefined;
+    n = n[p];
+  }
+  return n;
+}
+const pathStr = parts => '/' + parts.join('/');
+function shortCwd() {
+  const s = pathStr(cwd);
+  return s === CONFIG.HOME ? '~' : s.startsWith(CONFIG.HOME + '/') ? '~' + s.slice(CONFIG.HOME.length) : s;
+}
+
+/* ── Parsiranje argumenata (podržava navodnike) ── */
+function tokenize(str) {
+  const out = []; let cur = '', q = null, has = false;
+  for (const ch of str) {
+    if (q) { if (ch === q) q = null; else cur += ch; }
+    else if (ch === '"' || ch === "'") { q = ch; has = true; }
+    else if (/\s/.test(ch)) { if (cur || has) { out.push(cur); cur = ''; has = false; } }
+    else cur += ch;
+  }
+  if (cur || has) out.push(cur);
+  return out;
+}
+
+/* ── Komande — svaka vraća { lines:[], cls? } ── */
+const COMMANDS = {
+  help() {
+    return L([
+      'Available commands:',
+      '',
+      '  FILESYSTEM',
+      '    ls          List directory contents',
+      '    cd          Change working directory',
+      '    pwd         Print working directory',
+      '    cat         Display file contents',
+      '',
+      '  SEARCH',
+      '    grep        Search file contents for a pattern',
+      '',
+      '  UTILITIES',
+      '    decode      Decode encoded files (base64, rot13)',
+      '    base64 -d   Decode base64 file',
+      '    echo        Print text to terminal',
+      '    whoami      Display current user',
+      '    clear        Clear terminal',
+      '    hint        Display hint',
+      '',
+      '  AUTHENTICATION',
+      '    login       Authenticate as a user',
+      '',
+      '  GENERAL',
+      '    help        Display available commands',
+    ]);
+  },
+  pwd() { return L([pathStr(cwd)]); },
+  whoami() { return L([CONFIG.USER]); },
+  echo(a) { return L([a.join(' ')]); },
+  clear() { out.innerHTML = ''; return L([]); },
+  hint() {
+    if (!CONFIG.HINTS.length) return L(['Nema dostupnih saveta.'], 'dim');
+    const h = CONFIG.HINTS[Math.min(hintIdx, CONFIG.HINTS.length - 1)];
+    if (hintIdx < CONFIG.HINTS.length) hintIdx++;
+    return L(['[hint] ' + h], 'dim');
+  },
+  ls(a) {
+    const all = a.some(x => /^-[a-zA-Z]*a/.test(x));
+    const target = a.find(x => !x.startsWith('-'));
+    const parts = target ? normalize(target) : cwd;
+    const n = nodeAt(parts);
+    if (n === undefined) return L([`ls: ne mogu da pristupim '${target}': nema takvog fajla ili direktorijuma`], 'err');
+    if (isFile(n)) return L([target]);
+    const names = Object.keys(n).filter(k => all || !k.startsWith('.')).sort();
+    if (all) names.unshift('.', '..');
+    return L([names.map(k => (k === '.' || k === '..' || isDir(n[k])) ? k + '/' : k).join('   ')]);
+  },
+  cd(a) {
+    const target = a[0] || '~';
+    const parts = normalize(target);
+    const n = nodeAt(parts);
+    if (n === undefined) return L([`cd: ${target}: nema takvog direktorijuma`], 'err');
+    if (isFile(n)) return L([`cd: ${target}: nije direktorijum`], 'err');
+    cwd = parts; updatePrompt();
+    return L([]);
+  },
+  cat(a) {
+    if (!a.length) return L(['cat: nedostaje ime fajla'], 'err');
+    const lines = [];
+    for (const f of a) {
+      const n = nodeAt(normalize(f));
+      if (n === undefined) return L([`cat: ${f}: nema takvog fajla`], 'err');
+      if (isDir(n)) return L([`cat: ${f}: je direktorijum`], 'err');
+      lines.push(...rawText(n).split('\n'));
+    }
+    return L(lines);
+  },
+  grep(a, stdin) {
+    const flags = a.filter(x => x.startsWith('-'));
+    const args  = a.filter(x => !x.startsWith('-'));
+    const ci = flags.includes('-i');
+    if (!args.length) return L(['grep: nedostaje uzorak'], 'err');
+    let lines;
+    if (args.length >= 2) {
+      const n = nodeAt(normalize(args[1]));
+      if (n === undefined) return L([`grep: ${args[1]}: nema takvog fajla`], 'err');
+      if (isDir(n)) return L([`grep: ${args[1]}: je direktorijum`], 'err');
+      lines = rawText(n).split('\n');
+    } else if (stdin) lines = stdin;
+    else return L(['grep: nedostaje fajl'], 'err');
+    const pat = ci ? args[0].toLowerCase() : args[0];
+    return L(lines.filter(l => (ci ? l.toLowerCase() : l).includes(pat)));
+  },
+  decode(a) {
+    let method = null, file = null;
+    for (const x of a) {
+      if (['base64', 'rot13'].includes(x.toLowerCase())) method = x.toLowerCase(); else file = x;
+    }
+    if (!file) return L(['decode: nedostaje fajl. Upotreba: decode [base64|rot13] <fajl>'], 'err');
+    const n = nodeAt(normalize(file));
+    if (n === undefined) return L([`decode: ${file}: nema takvog fajla`], 'err');
+    if (isDir(n)) return L([`decode: ${file}: je direktorijum`], 'err');
+    const raw = rawText(n).trim();
+    method = method || 'base64';
+    try {
+      if (method === 'rot13') return L(rot13(raw).split('\n'));
+      if (!/^[A-Za-z0-9+/=\s]+$/.test(raw)) throw new Error('bad');
+      return L(b64dec(raw.replace(/\s+/g, '')).split('\n'));
+    } catch (e) {
+      return L([`decode: ne mogu da dešifrujem '${file}' kao ${method}`], 'err');
+    }
+  },
+  base64(a) {
+    const file = a.find(x => !x.startsWith('-'));
+    if (!a.includes('-d') && !a.includes('--decode')) return L(['Upotreba: base64 -d <fajl>'], 'err');
+    if (!file) return L(['base64: nedostaje fajl'], 'err');
+    return COMMANDS.decode([file]);
+  },
+  login(a) {
+    const [user, pass] = a;
+    if (!user) return L(['Upotreba: login <korisnik> <lozinka>'], 'err');
+    if (user !== CONFIG.LOGIN_USER) return L([`login: korisnik '${user}' ne postoji`], 'err');
+    if (!pass) return L(['Upotreba: login ' + user + ' <lozinka>'], 'err');
+    if (pass === CONFIG.PASSWORD) {
+      setTimeout(win, 600);
+      return L(['Provera...', 'PRISTUP ODOBREN'], 'ok');
+    }
+    return L(['PRISTUP ODBIJEN: pogrešna lozinka'], 'err');
+  },
+  sudo() { return L(['guest nije u sudoers fajlu. Ovaj incident neće biti prijavljen. (šalim se, biće)'], 'dim'); },
+  rm()   { return L(['rm: operacija nije dozvoljena'], 'err'); },
+  exit() { return L(['Nema izlaza odavde. Koristi link gore.'], 'dim'); },
+};
+function L(lines, cls) { return { lines, cls }; }
+let hintIdx = 0;
+
+/* ── Izvršavanje (podržava `komanda | grep reč`) ── */
+function execute(line) {
+  const segs = line.split('|').map(s => s.trim());
+  let stdin = null, result = L([]);
+  for (const seg of segs) {
+    const t = tokenize(seg);
+    if (!t.length) continue;
+    const name = t[0].toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(COMMANDS, name)) {
+      return L([`${t[0]}: komanda nije pronađena (probaj 'help')`], 'err');
+    }
+    result = COMMANDS[name](t.slice(1), stdin);
+    stdin = result.lines;
+    if (result.cls === 'err') break;
+  }
+  return result;
+}
+
+/* ── DOM ── */
+const out    = document.getElementById('out');
+const input  = document.getElementById('cmd');
+const promptEl = document.getElementById('prompt');
+document.getElementById('term-bar').textContent = CONFIG.TITLE;
+
+function promptHTML() {
+  return `<span class="pr">${CONFIG.USER}@${CONFIG.HOST}</span>:<span class="pa">${shortCwd()}</span>$`;
+}
+function updatePrompt() { promptEl.innerHTML = promptHTML(); }
+
+function printLine(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'ln' + (cls ? ' ' + cls : '');
+  d.textContent = text;
+  out.appendChild(d);
+}
+function printRaw(html) {
+  const d = document.createElement('div');
+  d.className = 'ln'; d.innerHTML = html; out.appendChild(d);
+}
+function esc(s) { return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+const history = []; let hIdx = 0;
+function submit() {
+  const line = input.value;
+  input.value = '';
+  printRaw(promptHTML() + ' ' + esc(line));
+  if (line.trim()) {
+    history.push(line); hIdx = history.length;
+    const r = execute(line.trim());
+    r.lines.forEach(l => printLine(l, r.cls));
+  }
+  out.scrollTop = out.scrollHeight;
+}
+
+/* Tab dopuna */
+function complete() {
+  const v = input.value;
+  const m = v.match(/^(.*?)(\S*)$/);
+  const before = m[1], word = m[2];
+  let cands;
+  if (!before.trim()) {
+    cands = Object.keys(COMMANDS).filter(c => c.startsWith(word));
+  } else {
+    const slash = word.lastIndexOf('/');
+    const dirPart = slash >= 0 ? word.slice(0, slash + 1) : '';
+    const prefix  = slash >= 0 ? word.slice(slash + 1) : word;
+    const n = nodeAt(dirPart ? normalize(dirPart) : cwd);
+    cands = isDir(n)
+      ? Object.keys(n).filter(k => k.startsWith(prefix) && (prefix.startsWith('.') || !k.startsWith('.')))
+          .map(k => dirPart + k + (isDir(n[k]) ? '/' : ''))
+      : [];
+  }
+  if (cands.length === 1) input.value = before + cands[0] + (cands[0].endsWith('/') ? '' : ' ');
+  else if (cands.length > 1) {
+    printRaw(promptHTML() + ' ' + esc(v));
+    printLine(cands.join('   '), 'dim');
+    let common = cands[0];
+    for (const c of cands) while (!c.startsWith(common)) common = common.slice(0, -1);
+    input.value = before + common;
+    out.scrollTop = out.scrollHeight;
+  }
+}
+
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') submit();
+  else if (e.key === 'ArrowUp')   { e.preventDefault(); if (hIdx > 0) input.value = history[--hIdx]; }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); hIdx = Math.min(hIdx + 1, history.length); input.value = history[hIdx] || ''; }
+  else if (e.key === 'Tab')       { e.preventDefault(); complete(); }
+  else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.innerHTML = ''; }
+});
+document.getElementById('terminal').addEventListener('mousedown', () => {
+  setTimeout(() => { if (!window.getSelection().toString()) input.focus(); }, 0);
+});
+
+function win() {
+  localStorage.setItem('level_4_cleared', 'true');
+  showSuccess(true);
+}
+function showSuccess(animate) {
+  const s = document.getElementById('success-overlay');
+  document.getElementById('fragment-display').textContent = CONFIG.FRAGMENT;
+  if (!animate) s.style.animation = 'none';
+  s.style.display = 'flex';
+}
+
+CONFIG.BANNER.forEach(l => printLine(l, 'dim'));
+updatePrompt();
+input.focus();
+if (localStorage.getItem('level_4_cleared') === 'true') showSuccess(false);
+</script>
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

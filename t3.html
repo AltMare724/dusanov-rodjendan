@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 3</title>
+  <style>
+    :root {
+      --bg:        #1c1c1e;
+      --bg-card:   #252528;
+      --border:    #3a3a40;
+      --border-hi: #58585f;
+      --text:      #e8e8e8;
+      --muted:     #888896;
+      --accent:    #a0a8c0;
+      --mono:      'Courier New', Courier, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--mono);
+    }
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--muted); }
+    .back-link {
+      font-size: 0.62rem; letter-spacing: 0.2em;
+      color: var(--muted); text-decoration: none; transition: color 200ms;
+    }
+    .back-link:hover { color: var(--text); }
+
+    .page {
+      height: 100%; padding-top: 46px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 2rem; padding-left: 2rem; padding-right: 2rem;
+    }
+
+    .level-title {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 400; letter-spacing: 0.5em; text-align: center;
+    }
+
+    /* Knock code display */
+    .knock-block {
+      width: 100%; max-width: 680px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 2rem 2.2rem;
+      position: relative;
+    }
+
+    .knock-label {
+      font-size: 0.55rem; letter-spacing: 0.3em;
+      color: var(--muted); margin-bottom: 1.2rem; display: block;
+    }
+
+    .knock-code {
+      font-size: clamp(1rem, 2.8vw, 1.4rem);
+      letter-spacing: 0.25em;
+      line-height: 2.2;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    /* Word separator */
+    .sep {
+      color: var(--muted);
+      padding: 0 0.2em;
+    }
+
+    /* Answer */
+    .answer-section {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 0.7rem;
+      width: 100%; max-width: 400px;
+    }
+    .input-row {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%;
+    }
+    .prompt { font-size: 0.9rem; color: var(--muted); }
+    .answer-input {
+      flex: 1; background: #1a1a1d;
+      border: none; border-bottom: 1px solid var(--border-hi);
+      color: var(--text); font-family: var(--mono);
+      font-size: 0.9rem; letter-spacing: 0.08em;
+      padding: 0.4rem 0; outline: none; caret-color: var(--accent);
+    }
+    .answer-input::placeholder { color: #3a3a44; }
+    .answer-input:focus { border-bottom-color: var(--accent); }
+
+    .submit-btn {
+      background: transparent; border: 1px solid var(--border-hi);
+      color: var(--text); font-family: var(--mono);
+      font-size: 0.72rem; letter-spacing: 0.35em;
+      padding: 0.55rem 2.4rem; cursor: pointer;
+      transition: border-color 200ms;
+    }
+    .submit-btn:hover { border-color: var(--text); }
+
+    .feedback {
+      font-size: 0.65rem; letter-spacing: 0.15em;
+      color: #cc3333; min-height: 1rem; text-align: center;
+      opacity: 0; transition: opacity 250ms;
+    }
+    .feedback.visible { opacity: 1; }
+
+    /* Success — overlay preko celog ekrana */
+    .success-block {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: var(--bg);
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1.2rem; text-align: center; padding: 2rem;
+      animation: fade-in 500ms ease;
+    }
+    @keyframes fade-in { from { opacity:0; } to { opacity:1; } }
+    .success-tag   { font-size: 0.6rem; letter-spacing: 0.3em; color: #27ae60; }
+    .success-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--muted); }
+    .fragment-display {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: 0.5em; color: #27ae60;
+      animation: glow 2.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%,100% { opacity: 0.82; }
+      50%      { opacity: 1; }
+    }
+    .success-note { font-size: 0.68rem; line-height: 2; color: var(--muted); max-width: 400px; }
+    .hub-btn {
+      display: inline-block; background: transparent;
+      border: 1px solid var(--border-hi); color: var(--muted);
+      font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.25em;
+      padding: 0.6rem 1.6rem; text-decoration: none;
+      transition: color 200ms, border-color 200ms;
+    }
+    .hub-btn:hover { color: var(--text); border-color: var(--text); }
+
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50;
+    }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 3</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 3</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page">
+    <h1 class="level-title">—</h1>
+
+    <div class="knock-block">
+      <span class="knock-label">// poruka</span>
+
+      <div class="knock-code">
+        .. .....&nbsp;&nbsp;.... .....&nbsp;&nbsp;.... ...&nbsp;&nbsp;.... ....
+        <span class="sep">&nbsp;/&nbsp;</span>
+        . ..&nbsp;&nbsp;. .....
+        <span class="sep">&nbsp;/&nbsp;</span>
+        .. ...&nbsp;&nbsp;. .&nbsp;&nbsp;... .....&nbsp;&nbsp;... .....&nbsp;&nbsp;..... ....
+      </div>
+    </div>
+
+    <div class="answer-section" id="answer-section">
+      <div class="input-row">
+        <span class="prompt">&gt;&nbsp;</span>
+        <input type="text" class="answer-input" id="answer"
+               placeholder="____" autocomplete="off" spellcheck="false" />
+      </div>
+      <button class="submit-btn" onclick="checkAnswer()">POTVRDI</button>
+      <p class="feedback" id="feedback"></p>
+    </div>
+  </div>
+
+  <div class="success-block" id="success-block">
+    <p class="success-tag">// LEVEL 3 REŠEN</p>
+    <p class="success-label">Tvoj treći fragment:</p>
+    <div class="fragment-display" id="fragment-display"></div>
+    <a href="hub.html" class="hub-btn">// Nazad u Hub</a>
+  </div>
+
+  <script>
+    // Prihvata sa/bez razmaka, case insensitive
+    const CORRECT  = ['just be happy', 'justbehappy', 'just  be  happy'];
+    const FRAGMENT = 'Kiša'; // << zameni
+
+    document.getElementById('answer').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkAnswer();
+    });
+
+    function checkAnswer() {
+      const val = document.getElementById('answer').value.trim().toLowerCase();
+      if (!val) return;
+      // normalize multiple spaces
+      const normalized = val.replace(/\s+/g, ' ');
+      if (CORRECT.includes(normalized) || normalized === 'just be happy') {
+        localStorage.setItem('level_3_cleared', 'true');
+        showSuccess(true);
+      } else {
+        showFeedback('Pogrešno.');
+        document.getElementById('answer').select();
+      }
+    }
+
+    function showSuccess(animate) {
+      const sb = document.getElementById('success-block');
+      document.getElementById('fragment-display').textContent = FRAGMENT;
+      if (!animate) sb.style.animation = 'none';
+      sb.style.display = 'flex';
+    }
+
+    function showFeedback(msg) {
+      const el = document.getElementById('feedback');
+      el.textContent = msg;
+      el.classList.add('visible');
+      setTimeout(() => el.classList.remove('visible'), 2500);
+    }
+
+    if (localStorage.getItem('level_3_cleared') === 'true') showSuccess(false);
+  </script>
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

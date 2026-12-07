@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 8</title>
+  <style>
+    :root {
+      --bg:        #1c1c1e;
+      --bg-card:   #252528;
+      --border:    #3a3a40;
+      --border-hi: #58585f;
+      --text:      #e8e8e8;
+      --muted:     #888896;
+      --accent:    #cc3333;
+      --green:     #27ae60;
+      --gold:      #e67e22;
+      --mono:      'Courier New', Courier, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--mono); user-select: none;
+    }
+
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 200;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 3px,
+        rgba(0,0,0,0.08) 3px, rgba(0,0,0,0.08) 4px
+      );
+    }
+
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 150;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.62rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--muted); }
+    .back-link  { font-size: 0.62rem; letter-spacing: 0.2em; color: var(--muted); text-decoration: none; }
+    .back-link:hover { color: var(--text); }
+
+    .hud {
+      position: fixed; top: 38px; left: 0; right: 0; z-index: 140;
+      display: flex; justify-content: center; align-items: center; gap: 2.5rem;
+      padding: 0.38rem 2rem;
+      background: rgba(28,28,30,0.92);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.65rem; letter-spacing: 0.18em;
+    }
+    .hud-item    { color: var(--muted); white-space: nowrap; }
+    .hud-item b  { color: var(--text); font-weight: 400; font-size: 0.85rem; }
+    .hud-item.gold  b { color: var(--gold); }
+    .hud-item.green b { color: var(--green); }
+
+    .heart { font-size: 1rem; transition: opacity 200ms; }
+    .heart.lost { opacity: 0.18; }
+
+    .game-area {
+      position: fixed; top: 76px; left: 0; right: 0; bottom: 0;
+      overflow: hidden;
+      /* Sits above the scanline overlay so sprites (player.png etc.) render clean */
+      z-index: 210;
+    }
+    canvas { display: block; background: #0e0e11; }
+
+    /* ── overlays ── */
+    .overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(8,8,10,0.93);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1.4rem; text-align: center; padding: 2rem;
+    }
+    .overlay.hidden { display: none; }
+
+    .tut-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      padding: 2rem 2.6rem;
+      max-width: 380px; width: 90%;
+      display: flex; flex-direction: column; gap: 1.3rem;
+      animation: pop-in 280ms ease;
+    }
+    @keyframes pop-in { from{opacity:0;transform:scale(0.95);}to{opacity:1;transform:none;} }
+
+    .tut-title { font-size: 0.9rem; letter-spacing: 0.45em; color: var(--text); }
+    .ctrl-list { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
+    .ctrl-row  { display: flex; align-items: center; gap: 0.9rem;
+                 font-size: 0.68rem; letter-spacing: 0.08em; color: var(--muted); }
+    .ctrl-label { color: var(--text); }
+    .key {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 32px; height: 30px; padding: 0 7px;
+      background: var(--bg); border: 1px solid var(--border-hi);
+      border-bottom: 3px solid var(--border-hi); border-radius: 4px;
+      font-size: 0.6rem; color: var(--text); flex-shrink: 0;
+    }
+    .key svg { width: 13px; height: 13px; fill: var(--text); }
+    .key-wide { min-width: 80px; }
+
+    .divider { width: 100%; height: 1px; background: var(--border); }
+    .tut-goal { font-size: 0.7rem; line-height: 1.9; color: var(--muted); }
+    .tut-goal strong { color: var(--gold); font-weight: 400; }
+
+    .tut-btn {
+      background: transparent; border: 1px solid var(--border-hi);
+      color: var(--text); font-family: var(--mono);
+      font-size: 0.72rem; letter-spacing: 0.35em;
+      padding: 0.62rem 2.2rem; cursor: pointer;
+      transition: border-color 200ms;
+    }
+    .tut-btn:hover { border-color: var(--text); }
+
+    /* success */
+    .success-tag   { font-size: 0.6rem; letter-spacing: 0.3em; color: var(--green); }
+    .success-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--muted); }
+    .fragment {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: 0.5em; color: var(--green);
+      animation: glow 2.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%,100%{opacity:0.82;}
+      50%{opacity:1;}
+    }
+    .success-note { font-size: 0.68rem; line-height: 2; color: var(--muted); max-width: 380px; }
+    .stats-box {
+      display: flex; gap: 2.5rem;
+      font-size: 0.65rem; letter-spacing: 0.15em; color: var(--muted);
+      border: 1px solid var(--border); padding: 0.7rem 1.6rem;
+    }
+    .stat-val { color: var(--gold); font-size: 0.85rem; display: block; margin-top: 0.2rem; }
+    .btn-row  { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; }
+    .action-btn {
+      background: transparent; border: 1px solid var(--border-hi); color: var(--muted);
+      font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.22em;
+      padding: 0.55rem 1.4rem; cursor: pointer; text-decoration: none;
+      transition: color 200ms, border-color 200ms;
+    }
+    .action-btn:hover { color: var(--text); border-color: var(--text); }
+
+    /* game over */
+    .go-title { font-size: clamp(1.3rem,4vw,1.8rem); letter-spacing:0.4em; color: var(--accent); }
+    .go-score { font-size: 0.75rem; letter-spacing: 0.18em; color: var(--muted); }
+    .go-score b { color: var(--text); font-weight: 400; }
+
+    /* damage flash */
+    #dmg-flash {
+      position: fixed; inset: 0; z-index: 250;
+      background: rgba(200,0,0,0.22);
+      pointer-events: none; opacity: 0;
+    }
+
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--muted); letter-spacing: 0.1em; opacity: 0.3; z-index: 50;
+    }
+    .corner--tl { top:1rem; left:1.2rem; }
+  </style>
+</head>
+<body>
+
+<div class="scanlines" aria-hidden="true"></div>
+<div id="dmg-flash"></div>
+<div class="corner corner--tl">LEVEL 8</div>
+
+<div class="top-bar">
+  <span class="breadcrumb">// HUB / LEVEL 8</span>
+  <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+</div>
+
+<div class="hud">
+  <div class="hud-item gold">SCORE &nbsp;<b id="hud-score">0</b></div>
+  <div class="hud-item">CILJ: <b>1000</b></div>
+  <div class="hud-item">VREME &nbsp;<b id="hud-timer">0:00</b></div>
+  <div class="hud-item">
+    <span class="heart" id="h1">&#10084;</span>
+    <span class="heart" id="h2">&#10084;</span>
+    <span class="heart" id="h3">&#10084;</span>
+  </div>
+  <div class="hud-item green">BEST &nbsp;<b id="hud-best">—</b></div>
+</div>
+
+<div class="game-area">
+  <canvas id="c"></canvas>
+</div>
+
+<div class="overlay" id="ov-tut">
+  <div class="tut-box">
+    <div class="tut-title">KAKO SE IGRA</div>
+    <div class="ctrl-list">
+      <div class="ctrl-row">
+        <span class="key">W</span>
+        <span class="key">A</span>
+        <span class="key">S</span>
+        <span class="key">D</span>
+        <span class="ctrl-label">kretanje</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="key key-wide">MIŠ</span>
+        <span class="ctrl-label">nišani</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="key key-wide">SPACE</span>
+        <span class="key key-wide">KLIK</span>
+        <span class="ctrl-label">pucanje</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <p class="tut-goal">
+      Bube napadaju sa svih strana — neke čak i pucaju!<br>
+      Nišani mišem, pucaj sa <strong>SPACE</strong> ili <strong>klikom</strong>.<br>
+      Imaš <strong>3 života</strong>. Skupi <strong>1000 poena</strong> i osvoji nagradu.
+    </p>
+    <button class="tut-btn" id="btn-start">IGRAJ</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ov-win">
+  <p class="success-tag">// LEVEL 8 REŠEN</p>
+  <p class="success-label">Tvoj osmi fragment:</p>
+  <div class="fragment" id="win-frag">Naša_Kalina</div>
+  <div class="stats-box">
+    <div>VREME<span class="stat-val" id="win-time">—</span></div>
+    <div>SCORE<span class="stat-val" id="win-score">—</span></div>
+    <div>BEST<span class="stat-val" id="win-best">—</span></div>
+  </div>
+  <div class="btn-row">
+    <button class="action-btn" id="btn-again">IGRAJ PONOVO</button>
+    <a href="hub.html" class="action-btn">// Nazad u Hub</a>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ov-go">
+  <div class="go-title">GAME OVER</div>
+  <div class="go-score">Stigao si do <b id="go-score">0</b> poena</div>
+  <div class="go-score" id="go-best"></div>
+  <button class="tut-btn" id="btn-retry" style="margin-top:0.4rem;">POKUŠAJ PONOVO</button>
+</div>
+
+<script>
+/* ================================================================
+   LEVEL 8 — Bug Shooter  (rebuilt from scratch)
+   Controls: WASD or Arrow keys to move, SPACE to shoot
+   Bugs: spawn from all 4 edges, some shoot back
+   Lives: 3  |  Win: 1000 pts
+================================================================ */
+
+const FRAGMENT  = 'Naša_Kalina';
+const WIN_SCORE = 1000;
+const MAX_LIVES = 3;
+const LS_BEST   = 'l8_best';
+const LS_BSCR   = 'l8_bscr';
+
+const canvas = document.getElementById('c');
+let ctx      = canvas.getContext('2d');
+
+/* ── Resize ── */
+let gridCache = null;
+function buildGridCache() {
+  gridCache = document.createElement('canvas');
+  gridCache.width = canvas.width; gridCache.height = canvas.height;
+  const g = gridCache.getContext('2d');
+  g.strokeStyle = 'rgba(58,58,68,0.2)'; g.lineWidth = 1;
+  g.beginPath();
+  for (let x = 0; x < canvas.width;  x += 48) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, canvas.height); }
+  for (let y = 0; y < canvas.height; y += 48) { g.moveTo(0, y + 0.5); g.lineTo(canvas.width, y + 0.5); }
+  g.stroke();
+}
+function resize() {
+  const area = document.querySelector('.game-area');
+  canvas.width  = area.clientWidth;
+  canvas.height = area.clientHeight;
+  buildGridCache();
+}
+resize();
+window.addEventListener('resize', () => { resize(); if (!running) draw(); });
+
+/* ── Player image ── */
+const pImg = new Image();
+pImg.src   = 'player.png';
+let pImgOk = false;
+pImg.onload = () => { pImgOk = true; };
+
+/* ── State ── */
+let score, lives, running, won, animId, lastTs;
+// ===== REČENICE IGRAČA =====
+const BUBBLE_INTERVAL = 10;
+const PLAYER_LINES = [
+  'Mogu da se povećavaju', 'Zemlja je očigledno ravna', 'WOW Bog', 'Đomlija šta ti je', 'ULAZE U ZIDOVE (ako ne nadjes bolje)',
+  'Nije mi jasno ovo', 'Jel kod nas nije kao demokratija', 'Tako mi se zove mama', '9', '10'
+];
+// =========================================
+let wave, spawnTimer, elapsed, startMs;
+let invFrames = 0;
+let lastTimerTxt = '';
+const hudTimerEl = document.getElementById('hud-timer');
+
+/* ── Entities ── */
+let player, pBullets, bugs, bBullets, particles;
+
+/* ── Player size — 90px tall, aspect-ratio preserved ── */
+const PH   = 90;
+const PSPD = 7;
+let PW = 60; // updated when image loads
+
+function getImgW() {
+  if (pImgOk && pImg.naturalHeight > 0)
+    return Math.round(pImg.naturalWidth / pImg.naturalHeight * PH);
+  return 60;
+}
+
+/* ── Input ── */
+const K = {};
+window.addEventListener('keydown', e => {
+  K[e.code] = true;
+  if (['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))
+    e.preventDefault();
+});
+window.addEventListener('keyup', e => { K[e.code] = false; });
+
+/* ── Mouse aim ── */
+// Player aims and shoots toward the mouse position; defaults to
+// straight up until the mouse first moves over the canvas.
+const mouse = { x: null, y: null, down: false };
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+});
+canvas.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  mouse.down = true;
+  e.preventDefault();
+});
+window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ── Init ── */
+function startGame() {
+  score = 0; lives = MAX_LIVES; running = false; won = false;
+  wave  = 0; spawnTimer = 80; elapsed = 0; startMs = Date.now();
+  invFrames = 0;
+  pBullets = []; bugs = []; bBullets = []; particles = [];
+
+  PW = getImgW();
+  player = {
+    x: canvas.width  / 2 - PW / 2,
+    y: canvas.height / 2 - PH / 2,
+  };
+
+  updateHUD();
+  cancelAnimationFrame(animId);
+  running = true;
+  lastTs  = performance.now();
+  animId  = requestAnimationFrame(loop);
+}
+
+/* ── HUD ── */
+function updateHUD() {
+  document.getElementById('hud-score').textContent = score;
+  for (let i = 1; i <= MAX_LIVES; i++) {
+    document.getElementById('h' + i).classList.toggle('lost', i > lives);
+  }
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60), ss = Math.floor(s % 60);
+  return m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+
+function updateBestHUD() {
+  const bt = localStorage.getItem(LS_BEST);
+  const bs = localStorage.getItem(LS_BSCR);
+  const parts = [];
+  if (bt) parts.push(fmtTime(parseFloat(bt)));
+  if (bs) parts.push(bs + 'pt');
+  document.getElementById('hud-best').textContent = parts.join(' / ') || '—';
+}
+
+/* ── Spawn bugs from all 4 sides ── */
+const BW = 36, BH = 30;
+
+function spawnBug() {
+  const spd  = 1.1 + Math.min(wave * 0.08, 1.8);
+  const side = Math.floor(Math.random() * 4); // 0=top 1=right 2=bottom 3=left
+  let x, y, vx, vy;
+
+  if (side === 0) {      // top
+    x = Math.random() * (canvas.width - BW);
+    y = -BH;
+    vx = (Math.random() - 0.5) * spd * 1.2;
+    vy = spd;
+  } else if (side === 1) { // right
+    x = canvas.width;
+    y = Math.random() * (canvas.height - BH);
+    vx = -spd;
+    vy = (Math.random() - 0.5) * spd * 1.2;
+  } else if (side === 2) { // bottom
+    x = Math.random() * (canvas.width - BW);
+    y = canvas.height;
+    vx = (Math.random() - 0.5) * spd * 1.2;
+    vy = -spd;
+  } else {               // left
+    x = -BW;
+    y = Math.random() * (canvas.height - BH);
+    vx = spd;
+    vy = (Math.random() - 0.5) * spd * 1.2;
+  }
+
+  // Some bugs can shoot (40% chance, starts at wave 2)
+  const canShoot = wave >= 2 && Math.random() < 0.40;
+
+  bugs.push({
+    x, y, vx, vy,
+    w: BW, h: BH,
+    alive: true,
+    anim: Math.random() * Math.PI * 2,
+    row: Math.floor(Math.random() * 3),   // color tier
+    shootTimer: canShoot ? 60 + Math.random() * 60 : Infinity,
+    canShoot,
+  });
+}
+
+/* ── Player shoot ── */
+let shotCooldown = 0;
+const SHOT_CD  = 14; // frames
+const PBSPD    = 11;
+
+function shoot() {
+  if (shotCooldown > 0) return;
+  shotCooldown = SHOT_CD;
+
+  const cx = player.x + PW / 2, cy = player.y + PH / 2;
+
+  // Aim toward the mouse cursor; default to straight up if it hasn't moved yet
+  let dx = 0, dy = -1;
+  if (mouse.x !== null) {
+    const rx = mouse.x - cx, ry = mouse.y - cy;
+    const len = Math.sqrt(rx * rx + ry * ry);
+    if (len > 4) { dx = rx / len; dy = ry / len; }
+  }
+
+  pBullets.push({
+    x: cx - 3 + dx * (PW / 2),
+    y: cy - 8 + dy * (PH / 2),
+    vx: dx * PBSPD, vy: dy * PBSPD,
+    w: 6, h: 16,
+    angle: Math.atan2(dy, dx) + Math.PI / 2,
+    alive: true,
+  });
+}
+
+/* ── Particles ── */
+const PCOLS = ['#e74c3c','#e67e22','#f1c40f','#27ae60','#3498db'];
+function explode(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 1.5 + Math.random() * 3.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      col: PCOLS[Math.floor(Math.random() * PCOLS.length)],
+      life: 1,
+    });
+  }
+}
+
+/* ── Draw helpers ── */
+function drawPlayer() {
+  if (invFrames > 0 && Math.floor(invFrames / 4) % 2 === 0) return; // blink
+
+  const ccx = player.x + PW / 2, ccy = player.y + PH / 2;
+  let aimAngle = 0; // 0 = facing up (sprite's default orientation)
+  if (mouse.x !== null) {
+    aimAngle = Math.atan2(mouse.y - ccy, mouse.x - ccx) + Math.PI / 2;
+  }
+
+  if (pImgOk) {
+    ctx.save();
+    ctx.translate(ccx, ccy);
+    ctx.rotate(aimAngle);
+    ctx.drawImage(pImg, -PW / 2, -PH / 2, PW, PH);
+    ctx.restore();
+  } else {
+    // Fallback stick figure — rotates toward the mouse as a group
+    ctx.save();
+    ctx.translate(ccx, ccy);
+    ctx.rotate(aimAngle);
+    const cx = 0, py = -PH / 2;
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 10, py + 22, 20, 28);
+    ctx.fillStyle = '#f0c27f';
+    ctx.beginPath(); ctx.arc(cx, py + 14, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3d1c02';
+    ctx.beginPath(); ctx.arc(cx, py + 10, 12, Math.PI, 2 * Math.PI); ctx.fill();
+    ctx.fillRect(cx - 12, py + 10, 24, 5);
+    ctx.fillStyle = '#f0c27f';
+    ctx.fillRect(cx + 7, py + 24, 7, 18);
+    ctx.fillRect(cx + 9, py + 10, 5, 15);
+    ctx.fillStyle = '#2c3e50';
+    ctx.fillRect(cx - 9, py + 46, 8, 16);
+    ctx.fillRect(cx + 1,  py + 46, 8, 16);
+    ctx.restore();
+  }
+
+  // Speech bubble — prva poruka na početku, zatim nova rečenica svakih BUBBLE_INTERVAL sekundi
+  const bubbleIdx = Math.floor(elapsed / BUBBLE_INTERVAL);
+  const bubbleT   = elapsed - bubbleIdx * BUBBLE_INTERVAL;
+  if (bubbleT < 3) {
+    const bubbleText = bubbleIdx === 0 ? 'Bube napadaju sa svih strana!' : PLAYER_LINES[(bubbleIdx - 1) % PLAYER_LINES.length];
+    const alpha = Math.max(0, 1 - bubbleT / 3);
+    const bx = Math.min(player.x + PW + 8, canvas.width - 210);
+    const by = player.y - 10, bw = 200, bh = 36;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#f5f5f5';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(bx, by + bh / 2 - 5);
+    ctx.lineTo(bx - 9, by + bh / 2);
+    ctx.lineTo(bx, by + bh / 2 + 5);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 11px Courier New, monospace';
+    ctx.fillText(bubbleText, bx + 10, by + bh / 2 + 4);
+    ctx.globalAlpha = 1;
+  }
+}
+
+const BUG_FRAMES = 8, SPR_W = 56, SPR_H = 64;
+const bugSprites = {};
+function getBugSprite(row, shooter, frame) {
+  const key = row + '_' + (shooter ? 1 : 0) + '_' + frame;
+  if (bugSprites[key]) return bugSprites[key];
+  const c = document.createElement('canvas');
+  c.width = SPR_W; c.height = SPR_H;
+  const real = ctx;               // draw with the same code onto the sprite canvas
+  ctx = c.getContext('2d');
+  const leg = Math.sin(frame / BUG_FRAMES * Math.PI * 2) * 3;
+  paintBug(SPR_W / 2, 40, leg, row, shooter);
+  ctx = real;
+  return (bugSprites[key] = c);
+}
+function drawBug(b) {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const frame = ((Math.floor(((b.anim % (Math.PI * 2)) / (Math.PI * 2)) * BUG_FRAMES) % BUG_FRAMES) + BUG_FRAMES) % BUG_FRAMES;
+  ctx.drawImage(getBugSprite(b.row, b.canShoot, frame), cx - SPR_W / 2, cy - 40);
+}
+function paintBug(cx, cy, leg, row, shooter) {
+  const cols = ['#e74c3c', '#e67e22', '#27ae60'];
+  const col  = cols[row];
+
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy - 12, 7, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(cx - 3, cy - 13, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + 3, cy - 13, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = shooter ? '#ff0' : '#111'; // yellow eyes if shooter
+  ctx.beginPath(); ctx.arc(cx - 3, cy - 13, 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + 3, cy - 13, 1.1, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx - 3, cy - 18); ctx.lineTo(cx - 8, cy - 25); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + 3, cy - 18); ctx.lineTo(cx + 8, cy - 25); ctx.stroke();
+
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const ly = cy - 2 + i * 4, off = (i % 2 === 0) ? leg : -leg;
+    ctx.beginPath(); ctx.moveTo(cx - 13, ly); ctx.lineTo(cx - 21, ly + 5 + off); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 13, ly); ctx.lineTo(cx + 21, ly + 5 - off); ctx.stroke();
+  }
+}
+
+function drawBullet(b, col, glowCol) {
+  // No shadowBlur (very expensive per bullet) — fake glow with a wider translucent rect
+  ctx.save();
+  ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+  if (typeof b.angle === 'number') ctx.rotate(b.angle);
+  ctx.globalAlpha = 0.28; ctx.fillStyle = glowCol;
+  ctx.fillRect(-b.w / 2 - 3, -b.h / 2 - 3, b.w + 6, b.h + 6);
+  ctx.globalAlpha = 1; ctx.fillStyle = col;
+  ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Grid bg (pre-rendered)
+  ctx.drawImage(gridCache, 0, 0);
+
+  // Player bullets (yellow)
+  pBullets.forEach(b => { if (b.alive) drawBullet(b, '#f1c40f', '#e67e22'); });
+
+  // Bug bullets (red)
+  bBullets.forEach(b => { if (b.alive) drawBullet(b, '#ff4444', '#cc0000'); });
+
+  // Bugs
+  bugs.forEach(b => { if (b.alive) drawBug(b); });
+
+  // Particles
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.col;
+    ctx.fillRect(p.x - 3, p.y - 3, 7, 7);
+  });
+  ctx.globalAlpha = 1;
+
+  // Player
+  drawPlayer();
+}
+
+/* ── Update ── */
+function update(dt) {
+  if (!running || won) return;
+
+  // Timer
+  elapsed = (Date.now() - startMs) / 1000;
+  const tTxt = fmtTime(elapsed);
+  if (tTxt !== lastTimerTxt) { lastTimerTxt = tTxt; hudTimerEl.textContent = tTxt; }
+
+  // Cooldowns
+  if (shotCooldown > 0) shotCooldown -= dt;
+  if (invFrames   > 0) invFrames   -= dt;
+
+  // Player movement — WASD or Arrow keys, stays in canvas
+  PW = getImgW();
+  if (K['ArrowLeft']  || K['KeyA']) player.x -= PSPD * dt;
+  if (K['ArrowRight'] || K['KeyD']) player.x += PSPD * dt;
+  if (K['ArrowUp']    || K['KeyW']) player.y -= PSPD * dt;
+  if (K['ArrowDown']  || K['KeyS']) player.y += PSPD * dt;
+
+  player.x = Math.max(0, Math.min(canvas.width  - PW, player.x));
+  player.y = Math.max(0, Math.min(canvas.height - PH, player.y));
+
+  if (K['Space'] || mouse.down) shoot();
+
+  // Move player bullets
+  pBullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+  pBullets = pBullets.filter(b =>
+    b.alive && b.x + b.w > 0 && b.x < canvas.width &&
+    b.y + b.h > 0 && b.y < canvas.height
+  );
+
+  // Move bug bullets
+  bBullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+  bBullets = bBullets.filter(b =>
+    b.alive && b.x + b.w > 0 && b.x < canvas.width &&
+    b.y + b.h > 0 && b.y < canvas.height
+  );
+
+  // Spawn bugs
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnBug(); wave++;
+    spawnTimer = Math.max(32, 80 - wave * 1.5);
+  }
+
+  // Move bugs + shooting
+  const BBSPD = 5.5;
+  const MAX_BUG_BULLETS = 5; // max neprijateljskih metaka na ekranu istovremeno
+  bugs.forEach(b => {
+    if (!b.alive) return;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.anim += 0.18 * dt;
+
+    // Bug shoots at player
+    if (b.canShoot) {
+      b.shootTimer -= dt;
+      if (b.shootTimer <= 0) {
+        if (bBullets.length >= MAX_BUG_BULLETS) { b.shootTimer = 15; return; }
+        b.shootTimer = 60 + Math.random() * 60;
+        const dx = (player.x + PW / 2) - (b.x + b.w / 2);
+        const dy = (player.y + PH / 2) - (b.y + b.h / 2);
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        bBullets.push({
+          x: b.x + b.w / 2 - 4, y: b.y + b.h / 2 - 8,
+          vx: (dx / len) * BBSPD, vy: (dy / len) * BBSPD,
+          w: 8, h: 8, alive: true,
+        });
+      }
+    }
+  });
+
+  // Remove off-screen bugs
+  bugs = bugs.filter(b =>
+    b.alive &&
+    b.x + b.w > -80 && b.x < canvas.width + 80 &&
+    b.y + b.h > -80 && b.y < canvas.height + 80
+  );
+
+  // Player bullets vs bugs
+  pBullets.forEach(bull => {
+    if (!bull.alive) return;
+    bugs.forEach(bug => {
+      if (!bug.alive) return;
+      if (bull.x < bug.x + bug.w && bull.x + bull.w > bug.x &&
+          bull.y < bug.y + bug.h && bull.y + bull.h > bug.y) {
+        bull.alive = false;
+        bug.alive  = false;
+        const pts  = bug.row === 0 ? 30 : bug.row === 1 ? 20 : 10;
+        score     += pts;
+        document.getElementById('hud-score').textContent = score;
+        explode(bug.x + bug.w / 2, bug.y + bug.h / 2);
+        if (score >= WIN_SCORE) winGame();
+      }
+    });
+  });
+
+  // Bug bullets vs player
+  if (invFrames <= 0) {
+    bBullets.forEach(b => {
+      if (!b.alive) return;
+      if (b.x < player.x + PW && b.x + b.w > player.x &&
+          b.y < player.y + PH && b.y + b.h > player.y) {
+        b.alive = false;
+        takeDamage();
+      }
+    });
+  }
+
+  // Bugs collide with player
+  if (invFrames <= 0) {
+    bugs.forEach(bug => {
+      if (!bug.alive) return;
+      if (bug.x < player.x + PW && bug.x + bug.w > player.x &&
+          bug.y < player.y + PH && bug.y + bug.h > player.y) {
+        bug.alive = false;
+        takeDamage();
+      }
+    });
+  }
+
+  // Particles
+  particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.055 * dt; });
+  particles = particles.filter(p => p.life > 0);
+}
+
+function takeDamage() {
+  lives--;
+  invFrames = 90; // ~1.5s invincibility
+  updateHUD();
+  flashRed();
+  if (lives <= 0) gameOver();
+}
+
+function flashRed() {
+  const el = document.getElementById('dmg-flash');
+  el.style.opacity = '1';
+  el.style.transition = 'none';
+  setTimeout(() => {
+    el.style.transition = 'opacity 300ms';
+    el.style.opacity = '0';
+  }, 60);
+}
+
+/* ── Loop ── */
+function loop(ts) {
+  const dt = Math.min((ts - lastTs) / 16, 3);
+  lastTs = ts;
+  update(dt);
+  draw();
+  if (running) animId = requestAnimationFrame(loop);
+}
+
+/* ── Win / Game over ── */
+function winGame() {
+  if (won) return;
+  won = running = false;
+  cancelAnimationFrame(animId);
+  localStorage.setItem('level_8_cleared', 'true');
+
+  const prevBest = parseFloat(localStorage.getItem(LS_BEST) || '999999');
+  if (elapsed < prevBest) localStorage.setItem(LS_BEST, elapsed.toFixed(2));
+  saveBestScore();
+
+  const bestTime = parseFloat(localStorage.getItem(LS_BEST) || elapsed);
+  document.getElementById('win-frag').textContent  = FRAGMENT;
+  document.getElementById('win-time').textContent  = fmtTime(elapsed);
+  document.getElementById('win-score').textContent = score;
+  document.getElementById('win-best').textContent  = fmtTime(bestTime);
+  document.getElementById('ov-win').classList.remove('hidden');
+}
+
+function saveBestScore() {
+  const prev = parseInt(localStorage.getItem(LS_BSCR) || '0', 10);
+  const isNew = score > prev;
+  if (isNew) localStorage.setItem(LS_BSCR, score);
+  updateBestHUD();
+  return isNew;
+}
+
+function gameOver() {
+  if (!running) return;
+  running = false;
+  cancelAnimationFrame(animId);
+  const isNew = saveBestScore();
+  document.getElementById('go-score').textContent = score;
+  document.getElementById('go-best').textContent =
+    isNew ? 'NOVI REKORD!' : 'Rekord: ' + (localStorage.getItem(LS_BSCR) || 0) + ' poena';
+  document.getElementById('ov-go').classList.remove('hidden');
+}
+
+/* ── Buttons ── */
+document.getElementById('btn-start').onclick = () => {
+  document.getElementById('ov-tut').classList.add('hidden');
+  startGame();
+};
+document.getElementById('btn-retry').onclick = () => {
+  document.getElementById('ov-go').classList.add('hidden');
+  startGame();
+};
+document.getElementById('btn-again').onclick = () => {
+  document.getElementById('ov-win').classList.add('hidden');
+  startGame();
+};
+
+/* ── Persist ── */
+updateBestHUD();
+const directPlay = new URLSearchParams(location.search).get('play') === '1';
+if (directPlay) {
+  document.getElementById('ov-tut').classList.add('hidden');
+  startGame();
+} else if (localStorage.getItem('level_8_cleared') === 'true') {
+  document.getElementById('ov-tut').classList.add('hidden');
+  document.getElementById('win-frag').textContent  = FRAGMENT;
+  document.getElementById('win-time').textContent  = '—';
+  document.getElementById('win-score').textContent = localStorage.getItem(LS_BSCR) || '—';
+  document.getElementById('win-best').textContent  =
+    localStorage.getItem(LS_BEST) ? fmtTime(parseFloat(localStorage.getItem(LS_BEST))) : '—';
+  document.getElementById('ov-win').style.animation = 'none';
+  document.getElementById('ov-win').classList.remove('hidden');
+}
+</script>
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

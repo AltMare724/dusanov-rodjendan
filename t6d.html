@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 6</title>
+  <style>
+    :root {
+      --bg:        #1c1c1e;
+      --bg-card:   #252528;
+      --bg-input:  #1a1a1d;
+      --border:    #3a3a40;
+      --border-hi: #58585f;
+      --text:      #e8e8e8;
+      --muted:     #888896;
+      --accent:    #a0a8c0;
+      --mono:      'Courier New', Courier, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%; overflow-y: auto;
+      background: var(--bg); color: var(--text);
+      font-family: var(--mono);
+    }
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--muted); }
+    .back-link {
+      font-size: 0.62rem; letter-spacing: 0.2em;
+      color: var(--muted); text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+
+    .page {
+      min-height: 100%; padding: 5.5rem 1.5rem 3rem;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 1.4rem;
+    }
+
+    .level-title {
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      font-weight: 400; letter-spacing: 0.5em; text-align: center;
+    }
+
+    .rules {
+      max-width: 420px; text-align: center;
+      font-size: 0.7rem; letter-spacing: 0.05em; line-height: 1.9;
+      color: var(--muted);
+    }
+    .rules strong { color: var(--text); font-weight: 400; }
+
+    /* ── Grid ── */
+    .shikaku-wrap {
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      border: 1px solid var(--border-hi);
+    }
+    .shikaku-grid {
+      display: grid;
+    }
+    .cell {
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem; color: var(--text);
+      background: var(--bg-input);
+    }
+    .cell.clue { color: var(--accent); font-weight: 400; }
+
+    #rect-layer, #preview {
+      position: absolute; top: 0; left: 0;
+      pointer-events: none;
+    }
+    .rect-block {
+      position: absolute;
+      opacity: 0.4;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    #preview {
+      display: none;
+      border: 1.5px dashed var(--accent);
+      background: rgba(160,168,192,0.12);
+    }
+    #preview.bad {
+      border-color: #cc3333;
+      background: rgba(204,51,51,0.15);
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center;
+    }
+    .action-btn {
+      background: transparent; border: 1px solid var(--border-hi);
+      color: var(--text); font-family: var(--mono);
+      font-size: 0.7rem; letter-spacing: 0.25em;
+      padding: 0.6rem 1.6rem; cursor: pointer;
+      transition: border-color 200ms;
+    }
+    .action-btn:hover { border-color: var(--text); }
+    .action-btn:active { transform: scale(0.97); }
+
+    .feedback {
+      font-size: 0.65rem; letter-spacing: 0.12em;
+      color: #cc3333; min-height: 1rem; text-align: center;
+      opacity: 0; transition: opacity 250ms;
+    }
+    .feedback.visible { opacity: 1; }
+
+    /* ── Success overlay ── */
+    .success-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: var(--bg);
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1.2rem; text-align: center; padding: 2rem;
+      animation: fade-in 500ms ease;
+    }
+    @keyframes fade-in { from{opacity:0;} to{opacity:1;} }
+    .success-tag   { font-size: 0.6rem; letter-spacing: 0.3em; color: #27ae60; }
+    .success-label { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--muted); }
+    .fragment {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: 0.5em; color: #27ae60;
+      animation: glow 2.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%,100% { opacity: 0.82; }
+      50%      { opacity: 1; }
+    }
+    .success-note { font-size: 0.68rem; line-height: 2; color: var(--muted); max-width: 400px; }
+    .hub-btn {
+      display: inline-block; background: transparent;
+      border: 1px solid var(--border-hi); color: var(--muted);
+      font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.25em;
+      padding: 0.6rem 1.6rem; text-decoration: none;
+      transition: color 200ms, border-color 200ms;
+    }
+    .hub-btn:hover { color: var(--text); border-color: var(--text); }
+
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50;
+    }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 6</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 6</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page" id="page">
+    <h1 class="level-title">—</h1>
+    <p class="rules">
+      Podeli tablu na pravougaonike tako da svaki sadrži
+      tačno jedan broj, a njegova <strong>površina</strong> bude
+      jednaka tom broju. Prevuci mišem da nacrtaš, klikni na
+      pravougaonik da ga obrišeš.
+    </p>
+
+    <div class="shikaku-wrap">
+      <div class="shikaku-grid" id="grid"></div>
+      <div id="rect-layer"></div>
+      <div id="preview"></div>
+    </div>
+
+    <div class="controls">
+      <button class="action-btn" onclick="checkSolution()">PROVERI</button>
+      <button class="action-btn" onclick="resetAll()">RESETUJ</button>
+    </div>
+    <p class="feedback" id="feedback"></p>
+  </div>
+
+  <div class="success-overlay" id="success-overlay">
+    <p class="success-tag">// LEVEL 6 REŠEN</p>
+    <p class="success-label">Tvoj šesti fragment:</p>
+    <div class="fragment" id="fragment-display"></div>
+    <a href="hub.html" class="hub-btn">// Nazad u Hub</a>
+  </div>
+
+  <script>
+    const R = 7, C = 7, CELL = 46;
+    const CLUES = [
+      [0,0,5], [0,5,2], [1,3,8], [1,5,2], [2,2,3],
+      [2,5,8], [2,6,4], [5,0,1], [5,1,9], [6,5,7]
+    ];
+    const PALETTE = [
+      '#5b7fae', '#af6f5b', '#6fae7c', '#ae5ba0', '#aea15b',
+      '#5baeae', '#8a5bae', '#ae5b6a', '#5bae8f', '#7c8a5b'
+    ];
+    const FRAGMENT = 'Škafiškafnjak';
+
+    let rects = []; // {r0,c0,r1,c1,color} r1/c1 exclusive
+    let dragStart = null, dragCur = null, dragging = false;
+
+    const grid      = document.getElementById('grid');
+    const rectLayer = document.getElementById('rect-layer');
+    const previewEl = document.getElementById('preview');
+    const wrap      = document.querySelector('.shikaku-wrap');
+
+    function buildGrid() {
+      grid.style.gridTemplateColumns = `repeat(${C}, ${CELL}px)`;
+      grid.style.gridTemplateRows    = `repeat(${R}, ${CELL}px)`;
+      wrap.style.width  = (C * CELL) + 'px';
+      wrap.style.height = (R * CELL) + 'px';
+      rectLayer.style.width  = (C * CELL) + 'px';
+      rectLayer.style.height = (R * CELL) + 'px';
+      previewEl.style.width  = '0px';
+
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          const clue = CLUES.find(cl => cl[0] === r && cl[1] === c);
+          if (clue) { cell.textContent = clue[2]; cell.classList.add('clue'); }
+          grid.appendChild(cell);
+        }
+      }
+    }
+    buildGrid();
+
+    function cellFromEvent(e) {
+      const rect = grid.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      let c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+      r = Math.max(0, Math.min(R - 1, r));
+      c = Math.max(0, Math.min(C - 1, c));
+      return { r, c };
+    }
+
+    function boundsFromDrag() {
+      const r0 = Math.min(dragStart.r, dragCur.r), r1 = Math.max(dragStart.r, dragCur.r) + 1;
+      const c0 = Math.min(dragStart.c, dragCur.c), c1 = Math.max(dragStart.c, dragCur.c) + 1;
+      return { r0, c0, r1, c1 };
+    }
+
+    function overlapsExisting(r0, c0, r1, c1) {
+      return rects.some(rc => r0 < rc.r1 && r1 > rc.r0 && c0 < rc.c1 && c1 > rc.c0);
+    }
+
+    grid.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const { r, c } = cellFromEvent(e);
+      dragStart = { r, c }; dragCur = { r, c }; dragging = true;
+      updatePreview();
+    });
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      dragCur = cellFromEvent(e);
+      updatePreview();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      commitDrag();
+      previewEl.style.display = 'none';
+    });
+
+    function updatePreview() {
+      const { r0, c0, r1, c1 } = boundsFromDrag();
+      previewEl.style.display = 'block';
+      previewEl.style.left   = (c0 * CELL) + 'px';
+      previewEl.style.top    = (r0 * CELL) + 'px';
+      previewEl.style.width  = ((c1 - c0) * CELL) + 'px';
+      previewEl.style.height = ((r1 - r0) * CELL) + 'px';
+      previewEl.classList.toggle('bad', overlapsExisting(r0, c0, r1, c1));
+    }
+
+    function commitDrag() {
+      const { r0, c0, r1, c1 } = boundsFromDrag();
+      const isSingle = (r1 - r0 === 1 && c1 - c0 === 1);
+
+      if (isSingle) {
+        const idx = rects.findIndex(rc => r0 >= rc.r0 && r0 < rc.r1 && c0 >= rc.c0 && c0 < rc.c1);
+        if (idx !== -1) { rects.splice(idx, 1); renderRects(); return; }
+      }
+
+      if (overlapsExisting(r0, c0, r1, c1)) {
+        flashFeedback('Preklapa se sa postojećim pravougaonikom.');
+        return;
+      }
+
+      rects.push({ r0, c0, r1, c1, color: PALETTE[rects.length % PALETTE.length] });
+      renderRects();
+    }
+
+    function renderRects() {
+      rectLayer.innerHTML = '';
+      rects.forEach(rc => {
+        const div = document.createElement('div');
+        div.className = 'rect-block';
+        div.style.left   = (rc.c0 * CELL) + 'px';
+        div.style.top    = (rc.r0 * CELL) + 'px';
+        div.style.width  = ((rc.c1 - rc.c0) * CELL) + 'px';
+        div.style.height = ((rc.r1 - rc.r0) * CELL) + 'px';
+        div.style.background = rc.color;
+        rectLayer.appendChild(div);
+      });
+    }
+
+    function resetAll() {
+      rects = [];
+      renderRects();
+    }
+
+    function checkSolution() {
+      const occ = Array.from({ length: R }, () => Array(C).fill(0));
+      let overlap = false;
+      rects.forEach(rc => {
+        for (let r = rc.r0; r < rc.r1; r++)
+          for (let c = rc.c0; c < rc.c1; c++) {
+            occ[r][c]++;
+            if (occ[r][c] > 1) overlap = true;
+          }
+      });
+      if (overlap) return flashFeedback('Postoji preklapanje između pravougaonika.');
+
+      for (let r = 0; r < R; r++)
+        for (let c = 0; c < C; c++)
+          if (!occ[r][c]) return flashFeedback('Cela tabla mora biti pokrivena.');
+
+      for (const rc of rects) {
+        const inside = CLUES.filter(cl => cl[0] >= rc.r0 && cl[0] < rc.r1 && cl[1] >= rc.c0 && cl[1] < rc.c1);
+        const area = (rc.r1 - rc.r0) * (rc.c1 - rc.c0);
+        if (inside.length !== 1) return flashFeedback('Svaki pravougaonik mora sadržati tačno jedan broj.');
+        if (inside[0][2] !== area) return flashFeedback('Površina pravougaonika ne odgovara broju u njemu.');
+      }
+
+      localStorage.setItem('level_6_cleared', 'true');
+      showSuccess(true);
+    }
+
+    function flashFeedback(msg) {
+      const el = document.getElementById('feedback');
+      el.textContent = msg;
+      el.classList.add('visible');
+      setTimeout(() => el.classList.remove('visible'), 2500);
+    }
+
+    function showSuccess(animate) {
+      const s = document.getElementById('success-overlay');
+      document.getElementById('fragment-display').textContent = FRAGMENT;
+      if (!animate) s.style.animation = 'none';
+      s.style.display = 'flex';
+    }
+
+    if (localStorage.getItem('level_6_cleared') === 'true') showSuccess(false);
+  </script>
+
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

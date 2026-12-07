@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TUTORIJAL</title>
+  <style>
+
+    :root {
+      --bg:          #0a0a0a;
+      --bg-mid:      #111111;
+      --surface:     #181818;
+      --border:      #3a3a3a;
+      --border-hi:   #555555;
+      --accent:      #cc0000;
+      --accent-dim:  #880000;
+      --accent-glow: rgba(204, 0, 0, 0.4);
+      --green:       #00cc66;
+      --green-glow:  rgba(0, 204, 102, 0.35);
+      --text:        #f0f0f0;
+      --text-muted:  #909090;
+      --font-mono:   'Courier New', Courier, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      cursor: crosshair;
+    }
+
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 3px,
+        rgba(0,0,0,0.14) 3px, rgba(0,0,0,0.14) 4px
+      );
+      animation: flicker 9s infinite;
+    }
+    @keyframes flicker {
+      0%,93%,96%,100% { opacity: 1; }
+      94%,95%          { opacity: 0.87; }
+    }
+
+    .noise {
+      position: fixed; inset: 0; opacity: 0.035; pointer-events: none; z-index: 99;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 300px 300px;
+      animation: grain 0.5s steps(1) infinite;
+    }
+    @keyframes grain {
+      0%   { transform: translate(0,0); }    25%  { transform: translate(-5%,-5%); }
+      50%  { transform: translate(-10%,5%); } 75%  { transform: translate(5%,-10%); }
+      100% { transform: translate(-5%,10%); }
+    }
+
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.9rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,10,0.88);
+      backdrop-filter: blur(4px);
+    }
+    .breadcrumb {
+      font-size: 0.65rem; letter-spacing: 0.3em; color: var(--text-muted);
+    }
+
+    main {
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      padding: 5rem 3rem 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(2rem, 5vw, 5rem);
+      flex-wrap: wrap;         
+    }
+
+    .image-col {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .puzzle-image {
+      display: block;
+      width: min(791px, 90vw, 42vh);
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      background: var(--surface);     
+      box-shadow: 0 0 30px rgba(204,0,0,0.1);
+      position: relative;
+      z-index: 110;
+    }
+
+    .image-placeholder-label {
+      font-size: 0.6rem; letter-spacing: 0.2em; color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    .content-col {
+      flex: 1 1 320px;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+
+    .section-tag {
+      font-size: 0.6rem; letter-spacing: 0.3em; color: var(--text-muted);
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+      font-weight: 400;
+      letter-spacing: 0.4em;
+      color: var(--text);
+    }
+
+    .description {
+      font-size: 0.82rem;
+      line-height: 2;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .pw-block {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .pw-label {
+      font-size: 0.62rem; letter-spacing: 0.25em; color: var(--text-muted);
+    }
+
+    .input-group { position: relative; }
+
+    .pw-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      letter-spacing: 0.35em;
+      padding: 0.5rem 0;
+      outline: none;
+      caret-color: var(--accent);
+      transition: border-color 200ms;
+    }
+    .pw-input::placeholder { color: #3a3a3a; letter-spacing: 0.5em; }
+    .pw-input:focus { border-bottom-color: var(--accent); }
+
+    .input-bar {
+      position: absolute; bottom: 0; left: 50%;
+      width: 0; height: 1px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+      transition: width 300ms ease, left 300ms ease;
+    }
+    .pw-input:focus ~ .input-bar { width: 100%; left: 0; }
+
+    .submit-btn {
+      align-self: flex-start;
+      background: transparent;
+      border: 1px solid var(--accent-dim);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.75rem; letter-spacing: 0.35em;
+      padding: 0.65rem 2.2rem;
+      cursor: pointer;
+      transition: border-color 200ms, box-shadow 200ms;
+    }
+    .submit-btn:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .submit-btn:active { transform: scale(0.97); }
+
+    .feedback {
+      font-size: 0.68rem; letter-spacing: 0.2em;
+      color: var(--accent); min-height: 1rem;
+      opacity: 0; transition: opacity 250ms;
+    }
+    .feedback.visible { opacity: 1; }
+
+    .success-block {
+      display: none;
+      flex-direction: column;
+      gap: 1.4rem;
+      padding: 1.4rem;
+      border: 1px solid var(--green);
+      box-shadow: 0 0 20px var(--green-glow);
+      animation: success-in 500ms ease;
+    }
+    @keyframes success-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .success-title {
+      font-size: 0.65rem; letter-spacing: 0.3em; color: var(--green);
+    }
+
+    .success-text {
+      font-size: 0.8rem; line-height: 2;
+      color: var(--text-muted); letter-spacing: 0.05em;
+    }
+
+    .hub-btn {
+      align-self: flex-start;
+      display: inline-block;
+      background: transparent;
+      border: 1px solid var(--border-hi);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem; letter-spacing: 0.25em;
+      padding: 0.6rem 1.6rem;
+      text-decoration: none;
+      transition: color 200ms, border-color 200ms;
+    }
+    .hub-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+    .corner {
+      position: fixed; font-size: 0.6rem;
+      color: var(--text-muted); letter-spacing: 0.1em; opacity: 0.5; z-index: 50;
+    }
+    .corner--tl { top: 1.2rem; left: 1.5rem; }
+    .corner--br { bottom: 1.2rem; right: 1.5rem; }
+  </style>
+</head>
+<body>
+
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="noise"     aria-hidden="true"></div>
+
+  <div class="corner corner--tl" aria-hidden="true">TUTORIJAL</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / TUTORIJAL</span>
+  </header>
+
+  <main>
+
+    <div class="image-col">
+      <img
+        src="tutorial.png"
+        alt="Tutorijal slika — lavirint"
+        class="puzzle-image"
+        draggable="false"
+      />
+    </div>
+
+    <div class="content-col">
+
+      <div>
+        <p class="section-tag">// TUTORIJAL</p>
+        <h1>LAVIRINT</h1>
+      </div>
+
+      <p class="description">
+        Da bi rešio ovaj tutorijal, moraš uspešno proći kroz lavirint
+        i upisati tačan kôd.
+      </p>
+
+      <div class="divider"></div>
+
+      <div class="pw-block" id="pw-block">
+        <p class="pw-label">// upiši kôd</p>
+        <div class="input-group">
+          <input
+            type="text"
+            id="answer"
+            class="pw-input"
+            placeholder="________"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="input-bar"></div>
+        </div>
+        <button class="submit-btn" onclick="checkAnswer()">Potvrdi</button>
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+      </div>
+
+      <div class="success-block" id="success-block">
+        <p class="success-title">// TUTORIJAL ZAVRŠEN</p>
+        <p class="success-text">
+          Bravo Dušane!<br><br>
+          Kroz preostalih 8 levela skupljaćeš delove finalne lozinke.
+          Svaki put kada rešiš level, njegova kockica u Hub-u će se
+          promeniti, a klikom na nju uvek možeš ponovo videti osvojenu reč.<br><br>
+          (Zabranjeno ti je da koristiš AI)<br><br>
+          Srećno!
+        </p>
+        <a href="hub.html" class="hub-btn">// Nazad u Hub</a>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+
+    const CORRECT = 'dusandjomlija;)';    // exact answer
+
+    if (localStorage.getItem('tutorialCompleted') === 'true') {
+      showSuccess(false);  
+    }
+
+    function checkAnswer() {
+      const val = document.getElementById('answer').value.trim();
+      if (!val) return;
+
+      if (val.toLowerCase() === CORRECT) {
+        // 1. Persist to localStorage
+        localStorage.setItem('tutorialCompleted', 'true');
+        // 2. Show success state
+        showSuccess(true);
+      } else {
+        showFeedback('POGREŠAN KÔD');
+        document.getElementById('answer').value = '';
+        document.getElementById('answer').focus();
+      }
+    }
+
+    document.getElementById('answer').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') checkAnswer();
+    });
+
+    function showSuccess(animate) {
+      // Hide password block
+      document.getElementById('pw-block').style.display = 'none';
+
+      // Reveal success block
+      const sb = document.getElementById('success-block');
+      if (!animate) {
+        sb.style.animation = 'none';
+      }
+      sb.style.display = 'flex';
+    }
+
+    function showFeedback(msg) {
+      const el = document.getElementById('feedback');
+      el.textContent = msg;
+      el.classList.add('visible');
+      setTimeout(function() { el.classList.remove('visible'); }, 1800);
+    }
+  </script>
+
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

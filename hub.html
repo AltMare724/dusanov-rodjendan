@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUB // IZBOR</title>
+  <link rel="stylesheet" href="css/hub.css" />
+</head>
+<body>
+
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="noise"     aria-hidden="true"></div>
+
+  <header class="hub-header">
+    <div class="header-left">
+      <span class="breadcrumb">// HUB</span>
+    </div>
+  </header>
+
+  <main class="hub-main">
+
+    <h1 class="hub-title" data-text="IZBOR">IZBOR</h1>
+    <p  class="hub-sub"></p>
+    
+    <section class="grid-container" id="grid-container" aria-label="Mreža izbora">
+
+      <div class="level-card locked"
+           data-slot="tl" data-index="1"
+           data-title="Level 1"
+           data-slug="t1.html"
+           data-word="[REČ_1]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 1</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="t" data-index="2"
+           data-title="Level 2"
+           data-slug="t2.html"
+           data-word="[REČ_2]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 2</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="tr" data-index="3"
+           data-title="Level 3"
+           data-slug="t3.html"
+           data-word="[REČ_3]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 3</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="l" data-index="4"
+           data-title="Level 4"
+           data-slug="t4.html"
+           data-word="[REČ_4]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 4</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card tutorial-card" id="tutorial-card" data-slot="center">
+        <div class="card-inner" id="tutorial-inner">
+          <div class="tutorial-ring" aria-hidden="true"></div>
+          <span class="level-label tutorial-label">TUTORIJAL</span>
+        </div>
+        <div class="card-inner cleared-state" id="cleared-state" style="display:none;">
+          <div class="cleared-icon" aria-hidden="true">&#x2713;</div>
+          <span class="level-label">REŠENO</span>
+          <span class="level-sub">tutorijal završen</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="r" data-index="5"
+           data-title="Level 5"
+           data-slug="t5.html"
+           data-word="[REČ_5]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 5</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="bl" data-index="6"
+           data-title="Level 6"
+           data-slug="t6.html"
+           data-word="[REČ_6]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 6</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="b" data-index="7"
+           data-title="Level 7"
+           data-slug="t7.html"
+           data-word="[REČ_7]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 7</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+      <div class="level-card locked"
+           data-slot="br" data-index="8"
+           data-title="Level 8"
+           data-slug="t8.html"
+           data-word="[REČ_8]"
+           aria-disabled="true">
+        <div class="card-inner">
+          <div class="lock-icon" aria-hidden="true">&#x1F512;</div>
+          <span class="level-label">Level 8</span>
+          <span class="level-sub">ZAKLJUČANO</span>
+        </div>
+      </div>
+
+    </section>
+
+    <p id="grid-hint" class="grid-hint">završi tutorijal da otključaš sve levele</p>
+
+    <nav class="bottom-nav">
+      <a href="index.html" class="back-link">// nazad na prijavu</a>
+    </nav>
+
+  </main>
+
+  <div class="corner corner--tl" aria-hidden="true"><span>HUB</span></div>
+  <div class="corner corner--br" aria-hidden="true"><span></span></div>
+
+  <div id="word-modal" class="modal-overlay" style="display:none;" onclick="closeWordModal(event)">
+    <div class="modal-box word-modal-box">
+      <button class="modal-close" onclick="closeWordModal()">&times;</button>
+      <div class="modal-tag">// OSVOJENA REČ</div>
+      <p class="modal-level-name" id="wm-level-name"></p>
+      <div class="modal-word-display" id="wm-word"></div>
+      <p class="modal-note"></p>
+      <a id="wm-play-again" href="t8.html?play=1" class="wm-play-again" style="display:none;">
+        ▶ Igraj Ponovo
+      </a>
+    </div>
+  </div>
+
+  <div id="fake-ad" class="fake-ad" style="display:none;">
+    <button id="fake-ad-close" class="fake-ad-close" onclick="closeFakeAd()">&#x2715;</button>
+    <div class="fake-ad-titlebar">
+      🐓 MIODRAGOVIĆ PRODUKT d.o.o. — BEČMEN 🐓
+    </div>
+    <div class="fake-ad-body">
+      <div class="fake-ad-logo">🥚</div>
+      <h2 class="fake-ad-headline">JEDNODNEVNI PILIĆI<br><span>&amp; KONZUMNA JAJA</span></h2>
+      <p class="fake-ad-tagline">
+        "Kvalitetan i pouzdan partner.<br>
+        Nismo jedini, ali smo <strong>NAJBOLJI.</strong>"
+      </p>
+      <ul class="fake-ad-list">
+        <li>🐣 Višemilionska proizvodnja zdravih pilića</li>
+        <li>🩺 Pod nadzorom doktora veterine</li>
+        <li>🏭 Savremena inkubatorska stanica — Bečmen</li>
+        <li>🚚 Logistička podrška do vaše farme</li>
+        <li>🌾 Odgoj i eksploatacija matičnih jata</li>
+      </ul>
+      <p class="fake-ad-small">* Nadomak Surčina. Lako nas nađite, teško zaboravite.</p>
+      <div class="fake-ad-phone">📞 +381 64 179 39 36</div>
+      <div class="fake-ad-phone" style="font-size:0.82rem;margin-top:0.1rem;">📞 +381 62 222 319</div>
+      <div class="fake-ad-address">✉ info@miodragovicprodukt.com<br>📍 Bečmen, nadomak Surčina</div>
+      <button class="fake-ad-cta" onclick="closeFakeAd()">PORUČI PILIĆE ODMAH !!</button>
+    </div>
+    <div class="fake-ad-footer">
+      *** KVALITET *** POUZDANOST *** BEČMEN *** PILIĆI *** JAJA *** MIODRAGOVIĆ PRODUKT ***
+    </div>
+  </div>
+
+  <script src="js/hub.js"></script>
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

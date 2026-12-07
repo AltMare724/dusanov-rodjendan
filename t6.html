@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEVEL 6</title>
+  <style>
+    :root {
+      --bg:        #1c1c1e;
+      --bg-card:   #252528;
+      --border:    #3a3a40;
+      --border-hi: #58585f;
+      --text:      #e8e8e8;
+      --muted:     #888896;
+      --accent:    #a0a8c0;
+      --mono:      'Courier New', Courier, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--mono);
+    }
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0px, transparent 4px,
+        rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 5px
+      );
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 2rem;
+      background: rgba(28,28,30,0.97);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--muted); }
+    .back-link {
+      font-size: 0.62rem; letter-spacing: 0.2em;
+      color: var(--muted); text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+
+    .page {
+      height: 100%; padding-top: 46px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1.6rem; padding-left: 2rem; padding-right: 2rem;
+      text-align: center;
+    }
+
+    .level-title {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 400; letter-spacing: 0.5em; text-align: center;
+    }
+
+    .hint-block {
+      max-width: 420px;
+      display: flex; flex-direction: column; gap: 0.8rem;
+    }
+    .hint-line {
+      font-size: 0.78rem; letter-spacing: 0.08em; line-height: 1.9;
+      color: var(--muted);
+    }
+
+    /* Nije na stranici — vidljiv samo u Inspect > Elements */
+    .src-only {
+      display: none;
+      position: fixed;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      z-index: 60;
+    }
+
+    /* Toast for the Ctrl+A joke */
+    .toast {
+      position: fixed; left: 50%; bottom: 8%;
+      transform: translate(-50%, 12px);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-size: 0.72rem; letter-spacing: 0.1em; line-height: 1.7;
+      padding: 0.9rem 1.4rem;
+      max-width: 90vw; text-align: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 250ms ease, transform 250ms ease;
+      z-index: 300;
+    }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    .corner {
+      position: fixed; font-size: 0.55rem;
+      color: var(--muted); letter-spacing: 0.1em; opacity: 0.35; z-index: 50;
+    }
+    .corner--tl { top: 1rem; left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="corner corner--tl">LEVEL 6</div>
+
+  <header>
+    <span class="breadcrumb">// HUB / LEVEL 6</span>
+    <a href="hub.html" class="back-link">&#8592; nazad u Hub</a>
+  </header>
+
+  <div class="page">
+    <h1 class="level-title">—</h1>
+  </div>
+  <a href="t6b.html" class="src-only">t6b.html</a>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MSG = new TextDecoder().decode(Uint8Array.from(atob('bWlzbGlvIHNpIGRhIMSHdSBkdmEgcHV0YSBpc3RvIHVyYWRpdGk='), c => c.charCodeAt(0)));
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        showToast(MSG);
+      }
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+    }
+  </script>
+
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>

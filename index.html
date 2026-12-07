@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRISTUP</title>
+  <link rel="stylesheet" href="css/index.css" />
+</head>
+<body>
+
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+
+  <section class="login-section">
+    <main class="login-wrapper">
+
+      <h1 class="title" data-text="PRISTUP">PRISTUP</h1>
+      <p class="subtitle"></p>
+
+      <div class="login-box">
+        <div class="input-group">
+          <input
+            type="password"
+            id="password"
+            class="pw-input"
+            placeholder="________"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="input-underline"></div>
+        </div>
+
+        <button id="submit-btn" class="submit-btn" onclick="handleSubmit()">
+          <span class="btn-text">POTVRDI</span>
+          <span class="btn-glitch" aria-hidden="true">POTVRDI</span>
+        </button>
+
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+      </div>
+
+      <div id="hub-shortcut" class="hub-shortcut" style="display:none;">
+        <a href="hub.html" class="hub-shortcut-link" id="hub-shortcut-link">// idi u hub</a>
+      </div>
+
+      <div class="secret-area">
+        <a id="secret-link" href="hub.html" class="secret-link" tabindex="-1">
+          .
+        </a>
+      </div>
+
+    </main>
+  </section>
+
+  <div class="corner corner--tl" aria-hidden="true"><span>01</span></div>
+  <div class="corner corner--tr" aria-hidden="true"><span>10</span></div>
+  <div class="corner corner--bl" aria-hidden="true"><span>11</span></div>
+  <div class="corner corner--br" aria-hidden="true"><span>00</span></div>
+
+  <script src="js/index.js"></script>
+  <script src="js/final.js"></script>
+  <script src="js/cursor.js" defer></script>
+</body>
+</html>
