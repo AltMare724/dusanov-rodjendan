@@ -1,7 +1,7 @@
 const LEVELS = {
   1: { title: 'Level 1', url: 't1.html', word: 'Jusuf', hasFakeAd: false },
   2: { title: 'Level 2', url: 't2.html', word: 'CATalog', hasFakeAd: false },
-  3: { title: 'Level 3', url: 't3.html', word: 'Kiša', hasFakeAd: true  },
+  3: { title: 'Level 3', url: 't3.html', word: 'Cile', hasFakeAd: true  },
   4: { title: 'Level 4', url: 't4.html', word: 'Lapurlidon', hasFakeAd: false },
   5: { title: 'Level 5', url: 't5.html', word: 'Željka', hasFakeAd: false },
   6: { title: 'Level 6', url: 't6.html', word: 'Škafiškafnjak', hasFakeAd: false },
