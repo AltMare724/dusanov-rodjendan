@@ -1,7 +1,7 @@
 const PASSWORD_WORDS = [
   'Jusuf',
   'CATalog',
-  'Kiša',
+  'Cile',
   'Lapurlidon',
   'Željka',
   'Škafiškafnjak',
