@@ -6,7 +6,7 @@ const FINAL_WORDS = [
   'Željka',   // 5. reč (level 5)
   'Škafiškafnjak',   // 6. reč (level 6)
   'Squad_Buster_Shelly',   // 7. reč (level 7)
-  'Naša_Kalina',   // 8. reč (level 8)
+  'KURAC_KOJI_KURAC_OVO_NI_NE_TREBA_OVDE_DA_BUDE',   // 8. reč (level 8)
 ];
 
 const FINAL_PAGE = 'final.html';   // stranica na koju se ide kad je šifra tačna
