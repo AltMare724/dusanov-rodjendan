@@ -1,12 +1,12 @@
 const FINAL_WORDS = [
-  'rec1',   // 1. reč (level 1)
-  'rec2',   // 2. reč (level 2)
-  'rec3',   // 3. reč (level 3)
-  'rec4',   // 4. reč (level 4)
-  'rec5',   // 5. reč (level 5)
-  'rec6',   // 6. reč (level 6)
-  'rec7',   // 7. reč (level 7)
-  'rec8',   // 8. reč (level 8)
+  'Jusuf',   // 1. reč (level 1)
+  'CATalog',   // 2. reč (level 2)
+  'Cile',   // 3. reč (level 3)
+  'Lapurlidon',   // 4. reč (level 4)
+  'Željka',   // 5. reč (level 5)
+  'Škafiškafnjak',   // 6. reč (level 6)
+  'Squad_Buster_Shelly',   // 7. reč (level 7)
+  'Naša_Kalina',   // 8. reč (level 8)
 ];
 
 const FINAL_PAGE = 'final.html';   // stranica na koju se ide kad je šifra tačna
